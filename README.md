@@ -1,12 +1,39 @@
 # Cutcheck: first-pass review for brand video before it goes live
 
+Cutcheck reads a video cut, its caption and the campaign brief, and gives a reviewer a short list of findings, each with its time in the video, the frames, the rule and a suggested fix. A person decides. It is not legal advice.
+
+**Run it** (needs Docker and a [Token Factory](https://tokenfactory.nebius.com) key):
+
+```bash
+cp .env.example .env
+```
+
+Fill in the three values at the top and set `DEMO_MODE=1`, then:
+
+```bash
+docker compose --profile demo up -d --build
+```
+
+Open <http://localhost:3000>.
+
+- [Setup](docs/setup.md): your own team, a public address, the partner tools, backups, tests
+- [How it is built](docs/architecture.md)
+- [What a review costs](docs/cost.md)
+- [Submission draft and what is left to do](docs/submission.md)
+
+**Status, 25 December 2026.** The product in sections 6 and 9 is built and tested with a stand-in for the model. It has not yet been run against the real Nemotron model, Tavily or Composio, or tried on real creator cuts. Not built: speech to text, the live and audio disclosure rules, and Airtable and Jira.
+
+The rest of this file is the brief the product was built from, corrected where the live sources said something else.
+
+---
+
 This document is the build context for Cutcheck, a review tool for influencer and brand video. It is written to be handed to a coding agent as the single source of truth so that the agent can build without coming back with questions. It describes the problem, the user, the rules the product checks, the feature surface, what the Nebius platform actually provides, the data model, the build order, the demo, and the parts that are genuinely hard.
 
 Read section 16 first if you only have five minutes. It lists what this document could not verify.
 
 ## 1. What is being built, in one paragraph
 
-A reviewer drops in a video cut and the campaign brief. Cutcheck watches the whole cut, reads the on-screen text and the caption, and returns a list of findings, each pinned to a timestamp and a named rule: the disclosure label is missing from the first two lines, the on-screen #ad is visible for 2.1 seconds where the guideline for this length of video requires 20, the spoken claim "clinically proven" is not in the approved claim sheet, the price said on screen does not match the price on the brand's product page today, the end card is missing the offer code, the creator says "collab" which is not one of the permitted disclosure words. Each finding carries the frame it came from, the rule it breaks, and a suggested fix the reviewer can paste back to the creator. The reviewer accepts or overrides each finding, and the verdict goes out through the tools the team already uses: a Slack message in the campaign channel, a row in the campaign sheet, a reply to the creator with the timestamped fixes.
+A reviewer drops in a video cut and the campaign brief. Cutcheck watches the whole cut, reads the on-screen text and the caption, and returns a list of findings, each pinned to a timestamp and a named rule: the disclosure label is missing from the start of the caption, the on-screen #ad is visible for 2.1 seconds where the guideline for a 60 second video without a label in its caption requires 20, the spoken claim "clinically proven" is not in the approved claim sheet, the price said on screen does not match the price on the brand's product page today, the end card is missing the offer code, the creator says "collab" which is not one of the permitted disclosure words. Each finding carries the frame it came from, the rule it breaks, and a suggested fix the reviewer can paste back to the creator. The reviewer accepts or overrides each finding, and the verdict goes out through the tools the team already uses: a Slack message in the campaign channel, a row in the campaign sheet, a reply to the creator with the timestamped fixes.
 
 The promise is not "AI for marketing compliance". It is that a reviewer can go from a 60 second cut to a decision in under two minutes, with every objection backed by a timestamp and a rule, instead of watching at 2x and hoping they did not miss the third second where the label disappeared.
 
@@ -38,7 +65,7 @@ The reviewer opens a shared drive folder with 30 files named `final_v3_REAL_fina
 
 ### 3.2 The rules are timing rules, and humans are bad at timing
 
-The disclosure requirement is not just "is #ad there". It is where it is and how long it stays. A label that is present in the caption but not in the video fails for a video post on a platform where the caption is below the fold. A label burned into the video for the first second of a 90 second video fails the duration requirement. A reviewer can see that a label exists. Estimating whether it stayed for a third of the runtime is not something a human does by eye, so it is not checked at all, and the failure only appears when someone complains.
+The disclosure requirement is not just "is #ad there". It is where it is and how long it stays. In India a label at the start of the caption is enough when the post has a caption. When it has none, or the caption does not carry the label, the label has to be on the video, and one shown for the first second of a 90 second video fails the duration requirement. In the US the disclosure should be in the video itself. A reviewer can see that a label exists. Estimating whether it stayed for a third of the runtime is not something a human does by eye, so it is not checked at all, and the failure only appears when someone complains.
 
 ### 3.3 The brief is prose and the checks are implicit
 
@@ -95,10 +122,12 @@ This is the part most tools get wrong. The checks have to come from the actual t
 The Advertising Standards Council of India requires a disclosure label on any advertisement published by an influencer where there is a material connection with the advertiser. The parts that are checkable by machine:
 
 - **Permitted words.** The label has to use one of the listed words: Advertisement, Ad, Sponsored, Collaboration, Partnership, Employee, Free gift, Affiliate. The guidelines also accept the "Paid Partnership" tag on Instagram and the "Includes Paid Promotion" tag on YouTube. A creator writing "collab" or "sp" or "thanks to Acme" is not using a permitted label. This is a text check against a closed list, and it is the single highest-yield check in the product.
-- **Placement.** The label must be upfront and prominent, within the first two lines of a caption so a viewer does not have to scroll or tap more. A label only in the bio or at the end of the caption fails.
+- **Placement.** The label must be upfront, prominent and hard to miss, and a viewer must not have to click "more" to see it. A label only in the bio, at the end of the caption or buried in a group of hashtags fails. The ASCI pages do not give a number of lines. "Within the first two lines and 125 characters" is Cutcheck's reading, is marked as such in the registry, and can be edited.
 - **Caption-less video and stories.** If there is no accompanying text, the label must be superimposed over the video and be clearly visible.
-- **Duration, which is arithmetic.** For a video of 15 seconds or less the label must stay for at least 3 seconds. For a video longer than 15 seconds and shorter than 2 minutes the label must stay for at least one third of the length. For a video of 2 minutes or longer the label must stay for the entire duration of the section in which the brand or its features are mentioned.
+- **Duration, which is arithmetic.** These apply to a video **without accompanying text**. The FAQ says that when there is a caption, the disclosure goes in the caption. Cutcheck therefore applies them when there is no caption, when the caption has no permitted label, or when the brief asks for a label on screen. For a video of 15 seconds or less the label must stay for at least 3 seconds. For a video longer than 15 seconds and shorter than 2 minutes the label must stay for at least one third of the length. For a video of 2 minutes or longer the label must stay for the entire duration of the section in which the brand or its features are mentioned.
 - **Language.** The disclosure must be in English or in the language of the advertisement.
+- **Virtual influencers.** They must also say that the viewer is not dealing with a real person.
+- **Health and finance advice.** The 2023 addendum, included in the 2025 PDF, asks influencers who give it to show their qualifications.
 - **Live and audio.** In a live stream the label must be announced at the beginning and the end. In audio the label must be announced at the start and the end and around breaks.
 
 The duration rules are the reason this product can exist. They are exact, they are stated in seconds and fractions, and no human being checks them by eye.
@@ -107,7 +136,7 @@ The duration rules are the reason this product can exist. They are exact, they a
 
 16 CFR Part 255 requires disclosure of a material connection, clearly and conspicuously. Section 255.0(f) defines clear and conspicuous in a way that is unusually mechanical: a visual representation needs a disclosure in the visual portion, an audible one needs it in the audible portion, both means both, and a disclosure in both is more likely to qualify. A visual disclosure has to stand out by size, contrast, location and the length of time it appears. On social media the disclosure should be unavoidable, and it must not be contradicted by anything else in the communication.
 
-The FTC's own guidance for influencers adds the operational points a checker can use: disclosures are likely to be missed if they appear only on a profile page, at the end of a post, or behind a "more" click; a disclosure mixed into a group of hashtags is a problem; for video the disclosure should be in the video and not only in the description; vague terms like "sp", "spon" and "collab" do not work.
+The FTC's own guidance for influencers adds the operational points a checker can use: disclosures are likely to be missed if they appear only on a profile page, at the end of a post, or behind a "more" click; a disclosure mixed into a group of hashtags is a problem; for video the disclosure should be in the video and not only in the description; vague terms like "sp", "spon" and "collab" do not work. (ftc.gov refused automated reading during the build, so the registry entry for this is a paraphrase and says so. Section 255.0 was read from eCFR.)
 
 What this means for the product: "present" is not the check. Position in the frame, size relative to the frame, contrast, and duration are the check, and those are measurable from the sampled frames plus a bounding box.
 
@@ -142,7 +171,7 @@ Grouped by the four things the product does: it turns a brief into rules, it tur
 
 This is the core. It runs as a job, not in a request, because a 3 minute video takes tens of seconds to a couple of minutes to process and reviewers submit in batches.
 
-1. **Probe and sample.** Read duration and dimensions. Build a sampling plan: a base rate of roughly one frame every 1.5 to 2 seconds for the body, plus denser sampling in the first 5 seconds and the last 5 seconds, where labels and end cards live, plus scene-change frames so a hard cut to an end card is never missed. Every frame carries its exact timestamp and is labelled to the model as such.
+1. **Probe and sample.** Read duration and dimensions. Build a sampling plan: a base rate of roughly one frame every 1.5 to 2 seconds for the body, plus denser sampling in the first 5 seconds and the last 5 seconds, where labels and end cards live, plus scene-change frames so a hard cut to an end card is never missed. Every frame has an exact timestamp, which stays in code. The model gets frame ids only, so it cannot be tempted to do the arithmetic (see 10.1).
 2. **On-screen text pass.** One call per batch of frames, asking only for what is legible: supers, hashtags, handles, prices, offer codes, logos, disclaimers, and the frame ids they appear in. Structured output, frame ids, no prose.
 3. **Disclosure pass.** A second, focused pass over the frames in the first five seconds and any frame with text in it: is a permitted label present, where in the frame, how large relative to the frame, and in which frame ids. The model returns frame ids, not seconds. Code converts frame ids to a time range and does the arithmetic against the rule version. This split is deliberate: models are unreliable at "how many seconds was it on screen" and reliable at "which of these labelled frames contain it".
 4. **Caption pass.** Text only, against the permitted-word list, the placement rule, the required hashtags, the required handle, and the required link.
@@ -211,9 +240,10 @@ Worked example, with the assumption stated because the tokenization of image inp
 - A 60 second cut, sampled at one frame per 1.5 seconds plus denser first and last five seconds, produces about 50 frames.
 - Frames are sent in batches of 8 to 10 per call with a fixed system prompt and the rule set, which is the same on every call and therefore cacheable at the $0.06 rate.
 - Text in: the system prompt and rules are roughly 3k tokens and are cached. Per batch, the frame descriptions and instructions are a few hundred tokens. Output per batch is a structured object of a few hundred tokens.
-- If a frame costs on the order of one to two thousand input tokens, 50 frames is 50k to 100k input tokens. At $0.30 per 1M that is $0.015 to $0.03 for the frame passes, plus a few cents at most for the text passes.
+- As built, a 47 second cut gives 64 frames, and because more than one pass looks at a frame, about 165 images in 23 to 24 calls. If a frame costs one to two thousand input tokens, that is $0.05 to $0.10 at $0.30 per 1M, plus about a cent for text and output.
+- Caching is automatic and best effort. There is no way to guarantee the $0.06 rate.
 
-So a review costs cents, not dollars. The $25 in Token Factory credits from the Builder Program is therefore not a constraint on the build. Measure the real number on day one with the `usage` field rather than trusting this paragraph, and put the measured number in the repo.
+So a review costs cents, not dollars. The $25 in Token Factory credits from the Builder Program is therefore not a constraint on the build. Measure the real number on day one with the `usage` field rather than trusting this paragraph, and put the measured number in [docs/cost.md](docs/cost.md). It has not been measured yet.
 
 ### 7.4 Nebius AI Cloud, and the honest compute answer
 
@@ -286,7 +316,7 @@ Enough detail to settle arguments, not a migration file.
 - A finding must point at exactly one rule version, and that version must exist. No free text rules in findings.
 - A deterministic finding cannot be created by the model. It is created by code, and the model's output can only supply the observation it is computed from (for example, the frame ids where a label was visible).
 - A review run records the model id and the rule versions it used, so a verdict can be reproduced.
-- A cut's content hash is unique per campaign, so re-uploading the same file does not create a second review.
+- A cut's content hash is unique per campaign, so re-uploading the same file does not create a second review. A corrected caption is a new review of the same cut.
 - Deleting a video file must cascade to frames and transcript, but must not delete findings or decisions, which are the record.
 - Decisions are append only. An override is a new row, never an update.
 
@@ -373,7 +403,7 @@ Under three minutes, because judges are not required to watch beyond that. One c
 - **0:00 to 0:12.** The problem in one sentence over a shot of a timeline being scrubbed: 40 cuts, one reviewer, and the label has to be on screen for a third of the video. Then the product name.
 - **0:12 to 0:30.** A campaign already set up: brief on the left as a checklist, three cuts queued. Drop in a 47 second cut and paste its caption.
 - **0:30 to 1:05.** The review runs. Show the frames being sampled and the model call happening, briefly, because technological implementation is a judged criterion and a black box scores nothing. Then the findings appear.
-- **1:05 to 1:45.** Walk the three findings that matter. One: the on-screen `#ad` is visible from 0.4 seconds to 3.1 seconds, and for a 47 second video the guideline requires at least 15.6 seconds, so it fails, with the frames and the arithmetic on screen. Two: the caption says `collab`, which is not a permitted label word, and the permitted list is on screen next to it. Three: the price on the end card says 1,299 and the brand's live product page, fetched through Tavily a second ago, says 1,199. Each finding shows its rule and its source.
+- **1:05 to 1:45.** Walk the three findings that matter. One: the on-screen `#ad` is visible from 0.4 seconds to 3.1 seconds, and for a 47 second video whose caption has no permitted label the guideline requires at least 15.7 seconds, so it fails, with the frames and the arithmetic on screen. Two: the caption says `collab`, which is not a permitted label word, and the permitted list is on screen next to it. Three: the price on the end card says 1,299 and the brand's live product page, fetched through Tavily a second ago, says 1,199. Each finding shows its rule and its source.
 - **1:45 to 2:05.** Override one finding, with a reason, and show the override recorded. This is the moment the tool proves it is a tool for professionals and not an oracle.
 - **2:05 to 2:25.** Send the verdict. Slack message appears in the campaign channel, row appears in the sheet, Gmail draft to the creator with the three fixes and their timestamps. Say plainly that the email is a draft.
 - **2:25 to 2:45.** Close on the architecture in one line: Nemotron 3.5 Super VL on Nebius Token Factory for the visual reasoning, Tavily for live facts, Composio for the handoff, and the worker on Nebius AI Cloud. Then the honest line: this is a first pass, the human still decides, and here is the repo.
@@ -422,13 +452,13 @@ Join the Nebius Builder Program early, because approval can take up to two busin
 
 Boring on purpose. Every hour spent on infrastructure is an hour not spent on the two things that decide this entry: the disclosure arithmetic and the video.
 
-- **Frontend and app server.** Next.js with the App Router and TypeScript, Tailwind for styling, server actions for the small mutations. Hosted on Vercel's free tier. The review screen is the only screen that needs care.
+- **Frontend and app server.** Next.js with the App Router and TypeScript, Tailwind for styling, server actions for the small mutations. Hosted with the worker from the same compose file. Not on Vercel, as first planned: videos are uploaded through the app, and its functions do not take bodies that large. The review screen is the only screen that needs care.
 - **Database.** Postgres, either plain Postgres 16 on the same VM as the worker or a hosted free tier. Drizzle for the schema and migrations. The data model in section 9 is small enough that there is no reason for anything else.
 - **Queue.** Postgres with `SELECT ... FOR UPDATE SKIP LOCKED`, or Redis with a small worker library if that is already familiar. A review run takes tens of seconds; it does not need a distributed system.
 - **Worker.** Python 3.12 with FastAPI for the internal endpoints, `ffmpeg` and `ffprobe` for probing and frame extraction, the `openai` Python client pointed at `https://api.tokenfactory.nebius.com/v1/`, `tavily-python`, and the Composio SDK. Python rather than Node because ffmpeg orchestration, frame handling and the OpenAI-compatible client are all better trodden there.
 - **Storage.** S3-compatible object storage. Nebius Object Storage at $0.0147 per GiB-month keeps the whole thing inside Nebius and costs cents for a demo, with signed URLs so the browser streams video without proxying through the app.
 - **Auth.** Email magic link is enough. The brand viewer role gets a signed link, not an account.
-- **Deployment.** The app on Vercel, the worker and Postgres on one Nebius AI Cloud CPU instance with docker compose, and a nightly `pg_dump` to object storage. One instance, one compose file, one command to bring it up, because the judges may need to run it.
+- **Deployment.** The app, the worker and Postgres on one Nebius AI Cloud CPU instance with docker compose, and a nightly `pg_dump` to wherever the files are stored. One instance, one compose file, one command to bring it up, because the judges may need to run it.
 - **What not to add.** No Kubernetes, no vector database, no message broker, no separate inference service, no custom model. Every one of those is a week and none of them is judged.
 
 ## 15. What this is not
@@ -442,9 +472,9 @@ Boring on purpose. Every hour spent on infrastructure is an hour not spent on th
 
 ## 16. What is uncertain, and what to verify before building on it
 
-1. **Video as a direct model input.** The Nemotron 3.5 Super VL model page lists video among its input modalities, but the Token Factory chat completions documentation I read shows image parts only. Verify whether a video content part or a file input is accepted, and what it costs, before designing anything around it. The build in section 11 assumes frame sampling, which is documented.
+1. **Video as a direct model input.** The Nemotron 3.5 Super VL model page lists video among its input modalities, but the Token Factory chat completions documentation I read shows image parts only. The published API schema does have a `video_url` content part, found during the build. It has not been tried with this model, and its cost is not stated. The build in section 11 assumes frame sampling, which is documented.
 2. **Token cost of an image.** The published prices are per token; how many tokens an image becomes is not stated on the pages I read. Measure it with the `usage` field on the first real request and replace the estimate in 7.3 with the measured number.
-3. **The ASCI guideline version.** The rules quoted in section 5.1 are from the ASCI influencer guidelines and FAQ pages, including the 2024 and 2025 PDF uploads on the ASCI site. Confirm which version is current at build time and record the URL and date in the rule registry, because the permitted word list and the duration thresholds are the two things this product depends on most.
+3. **The ASCI guideline version.** The rules quoted in section 5.1 are from the 2025 PDF, which has the same labels and thresholds as the 2024 one and adds two addenda. The URL and date are in the rule registry. The FAQ and do's and don'ts pages leave "Affiliate" out of their label lists; the guideline includes it, so Cutcheck does. Check again before launch, because the permitted word list and the duration thresholds are the two things this product depends on most.
 4. **Platform label mechanics.** The Instagram Paid Partnership tag and the YouTube paid promotion setting are named as acceptable disclosures in the ASCI material, but their exact rendering (where the label appears, whether it is inside the video frame) varies by app version and by placement. The product should treat a platform tag as satisfying the disclosure only when the brief says it does, and should not assume the tag is visible in the video file itself, because it is not.
 5. **Whether Composio's free tier covers the demo.** 10,000 tool calls a month and 3 members is the published free tier. Confirm at signup, and keep the demo inside one workspace so the call count stays trivial.
 6. **Whether Tavily's hackathon credits stack with the free tier.** The Builder Program grants $25 in Tavily credits and Tavily's own free tier gives 1,000 credits a month. Assume they are separate pools until the account page says otherwise.

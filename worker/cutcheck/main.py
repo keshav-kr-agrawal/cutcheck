@@ -13,17 +13,19 @@ from pydantic import BaseModel
 
 from . import handoff, record
 from .config import settings
-from .db import one, tx
+from .db import one, pool, tx
 from .jobs import loop
 from .model import Model, ModelError
 from .passes import translate
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-logging.getLogger("httpx").setLevel(logging.WARNING)
+for name in ("httpx", "httpx2"):  # one line per model call otherwise
+    logging.getLogger(name).setLevel(logging.WARNING)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    pool()  # opened here, so the threads do not race to open one each
     stop = threading.Event()
     threads = [
         threading.Thread(target=loop, args=(stop,), daemon=True) for _ in range(int(os.environ.get("WORKER_THREADS", "2")))

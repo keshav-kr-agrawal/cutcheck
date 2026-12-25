@@ -1,7 +1,11 @@
 # Built from the repository root: docker build -f worker/Dockerfile .
 FROM python:3.12-slim
+# pg_dump comes from the Postgres project so that it matches the server's version. A newer one writes
+# dumps that Postgres 16 does not restore cleanly.
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core postgresql-client \
+  && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
+  && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+  && apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core postgresql-client-16 \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/worker
 COPY worker/pyproject.toml ./
