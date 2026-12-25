@@ -21,6 +21,9 @@ dependencies = [
   "python-docx>=1.2",
 ]
 
+[project.optional-dependencies]
+speech = ["faster-whisper>=1.2"]
+
 [dependency-groups]
 dev = ["moto[server]>=5", "pytest>=9.2", "pytest-xdist>=3.8", "ruff>=0.17"]
 

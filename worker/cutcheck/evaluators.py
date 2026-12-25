@@ -35,6 +35,7 @@ from .textrules import (
 from .timing import Run, Sample, compare, find_runs, longest, required_seconds, rule_covers
 
 FIX_PLACES = {"screen": "on screen", "speech": "to what is said", "end_card": "to the end card"}
+MISHEARD = " Cutcheck listened to the speech itself and can mishear, so play it before you ask for a change."
 END_CARD_S = 5.0
 
 
@@ -62,6 +63,7 @@ class Segment:
     text: str
     start: float | None = None
     end: float | None = None
+    heard: bool = False  # by Cutcheck itself, so it may be misheard
 
 
 @dataclass
@@ -96,12 +98,21 @@ class Observed:
     visuals: dict[str, VisualFrame] = field(default_factory=dict)
     contrast: dict[str, float] = field(default_factory=dict)
     segments: list[Segment] = field(default_factory=list)
+    silent: bool = False  # listened to, and nobody speaks
     claims: list[ClaimFound] = field(default_factory=list)
     approved: dict[str, list[str]] = field(default_factory=dict)
     claim_links: dict[str, list[dict]] = field(default_factory=dict)
     custom: dict[str, CustomResult] = field(default_factory=dict)
     live: LiveFacts | None = None
     unavailable: dict[str, str] = field(default_factory=dict)  # pass name -> why it did not run
+
+    @property
+    def speech_read(self) -> bool:
+        return bool(self.segments) or self.silent
+
+    @property
+    def misheard(self) -> bool:
+        return any(s.heard for s in self.segments)
 
     @property
     def has_caption(self) -> bool:
@@ -241,7 +252,9 @@ class Review:
         if when.get("creator_virtual") and not seen.creator_virtual:
             return "not_applicable", "The creator is a real person."
         if when.get("transcript") == "present" and not seen.segments:
-            return "not_checked", "No transcript was supplied, so speech was not checked."
+            if seen.silent:
+                return "not_applicable", "Nobody speaks in this cut."
+            return "not_checked", seen.unavailable.get("speech", "No transcript was supplied, so speech was not checked.")
         if when.get("product_url") == "present" and seen.live is None:
             if "live" in seen.unavailable:
                 return "not_checked", seen.unavailable["live"]
@@ -535,7 +548,9 @@ class Review:
             if s.start is not None and any(contains_term(s.text, t) for t in terms):
                 brand |= {f.label for f in seen.samples if s.start <= f.ts <= (s.end or s.start)}
         speech = (
-            "" if any(s.start is not None for s in seen.segments) else " Speech was not checked: there is no timed transcript."
+            ""
+            if seen.silent or any(s.start is not None for s in seen.segments)
+            else " Speech was not checked: there is no timed transcript."
         )
         if not brand:
             note = "No section with the brand was found, so the label time could not be worked out." + speech
@@ -882,7 +897,7 @@ class Review:
             elif place == "speech":
                 if hits := self.speech_hits(test):
                     return Outcome(rule, "passed", f"The creator says it: {_quote(hits[0].text, 80)}.")
-                (looked if self.seen.segments else unread).append("speech")
+                (looked if self.seen.speech_read else unread).append("speech")
             elif "text" in self.seen.unavailable:
                 unread.append("on-screen text")
             else:
@@ -899,6 +914,9 @@ class Review:
         there = place_names.get(where, "anywhere in the cut")
         comp = {"looking_for": values, "type": kind, "looked_in": looked, "not_read": unread}
         observation = f"{values[0]} is not {there}." + (f" {unread[0].capitalize()} was not checked." if unread else "")
+        maybe_misheard = "speech" in looked and self.seen.misheard
+        if maybe_misheard:
+            observation += MISHEARD
         end_card = where == "end_card"
         tail = [s.label for s in self.seen.samples if s.ts >= self.seen.duration - END_CARD_S]
         draft = Draft(
@@ -906,7 +924,7 @@ class Review:
             observation=observation,
             why=f"The brief asks for it: {rule.title}.",
             fix=f"Add {values[0]} {FIX_PLACES.get(where, 'to the caption' if captioned else 'on screen')}.",
-            check_type="judgment" if unread else "deterministic",
+            check_type="judgment" if unread or maybe_misheard else "deterministic",
             severity=rule.severity,
             text_source="caption" if where == "caption" else None,
             start=self.seen.duration - END_CARD_S if end_card else None,
@@ -940,16 +958,21 @@ class Review:
                 draft_parts.setdefault("start", said[0].start)
                 draft_parts.setdefault("end", said[0].end)
             if spots:
-                comp = {"term": term, "found": spots}
+                only_heard = len(spots) == 1 and bool(said) and all(s.heard for s in said)
+                comp = None if only_heard else {"term": term, "found": spots}
                 drafts.append(Draft(
-                    title=f"{_quote(term)} must not be used", observation=f"{_quote(term)} appears {', '.join(spots)}.",
-                    why=f"The brief rules it out: {rule.title}.", fix=f"Remove {_quote(term)}.", check_type="deterministic",
+                    title=f"{_quote(term)} must not be used", observation=f"{_quote(term)} appears {', '.join(spots)}.{MISHEARD if only_heard else ''}",
+                    why=f"The brief rules it out: {rule.title}.", fix=f"Remove {_quote(term)}.",
+                    check_type="judgment" if only_heard else "deterministic",
                     severity=rule.severity, computation=comp, observed_key=f"term:{fold(term)}", root=f"term:{fold(term)}",
                     **draft_parts))  # fmt: skip
         if drafts:
-            return Outcome(rule, "failed", drafts[0].observation, drafts)
+            sure = any(d.check_type == "deterministic" for d in drafts)
+            return Outcome(rule, "failed" if sure else "needs_human", drafts[0].observation, drafts)
         unread = [
-            n for n, gone in (("speech", not self.seen.segments), ("on-screen text", "text" in self.seen.unavailable)) if gone
+            n
+            for n, gone in (("speech", not self.seen.speech_read), ("on-screen text", "text" in self.seen.unavailable))
+            if gone
         ]
         if unread:
             return Outcome(

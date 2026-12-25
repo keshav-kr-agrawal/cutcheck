@@ -13,7 +13,7 @@ from PIL import Image
 from psycopg.types.json import Jsonb
 
 from . import live as live_facts
-from . import media, passes
+from . import media, passes, speech
 from .config import settings
 from .db import audit, one, rows, tx
 from .diff import Seen, compare_runs
@@ -109,10 +109,11 @@ class Runner:
                 )
             }
             self.segments = [
-                Segment(r["idx"], r["text"], r["start_s"], r["end_s"])
+                Segment(r["idx"], r["text"], r["start_s"], r["end_s"], r["source"] == "self_hosted_asr")
                 for r in rows(conn, "select * from transcript_segment where cut_id = %s order by idx", self.cut["id"])
             ]
         self.rules = [r for r in self.registry + self.brief if r.key not in self.excluded]
+        self.silent = False
         self.unavailable: dict[str, str] = {}
         self.breach = passes.ContractBreach()
         self.paths: dict[str, Path] = {}
@@ -172,6 +173,25 @@ class Runner:
         folder.mkdir()
         self._save(media.extract(self.video, self.info, media.plan(self.info, scenes), folder), "F")
 
+    def hear(self) -> None:
+        """Listen for ourselves when nobody supplied a transcript. The words are kept, so a second review does not listen again."""
+        if self.segments or not settings.speech_model:
+            return
+        self.step("Listening to what is said")
+        try:
+            found = speech.listen(self.video)
+        except speech.SpeechError as e:
+            self.unavailable["speech"] = str(e)
+            return
+        self.silent = not found
+        with tx() as conn:
+            for n, part in enumerate(found):
+                conn.execute(
+                    "insert into transcript_segment (cut_id, idx, start_s, end_s, text, source) values (%s, %s, %s, %s, %s, 'self_hosted_asr')",
+                    (self.cut["id"], n, part.start, part.end, part.text),
+                )
+        self.segments = [Segment(n, p.text, p.start, p.end, True) for n, p in enumerate(found)]
+
     def _keep(self, label: str, frame_id: str, ts: float, path: Path, reason: str) -> None:
         self.paths[label], self.frame_ids[label] = path, frame_id
         (self.refined if reason == "refine" else self.main).append(Sample(label, ts))
@@ -210,6 +230,7 @@ class Runner:
             caption=self.run["caption_snapshot"],
             samples=[*self.main, *self.refined],
             segments=self.segments,
+            silent=self.silent,
             approved={r.key: [r.params["text"], *r.params.get("variants", [])] for r in self.brief if r.evaluator == "claim"},
             unavailable=self.unavailable,
         )
@@ -386,7 +407,7 @@ class Runner:
                 "update review_run set status = %s, step = null, checks = %s, observations = %s, diff = %s, usage = %s, cost_usd = %s, "
                 "model_id = %s, prompt_version = %s, rule_versions = %s, finished_at = now() where id = %s",
                 (
-                    "partial" if self.unavailable.keys() - {"live"} else "done",
+                    "partial" if self.unavailable.keys() - {"live", "speech"} else "done",
                     Jsonb(checks),
                     Jsonb(self._observations(seen)),
                     Jsonb({"fixed": diff.fixed, "notRechecked": diff.not_rechecked}),
@@ -514,6 +535,7 @@ def run_review(run_id: str) -> None:
         runner.open_video()
         runner.step("Sampling frames")
         runner.load_frames()
+        runner.hear()
         seen = runner.observe()
         runner.step("Writing up the findings")
         runner.save(seen, evaluate(seen, runner.rules))

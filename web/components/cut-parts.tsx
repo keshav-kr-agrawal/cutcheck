@@ -76,13 +76,16 @@ export function CaptionText({ r }: { r: Review }) {
 }
 
 export function Transcript({ r }: { r: Review }) {
-  if (!r.segments.length) return <p className="text-soft">{r.cut.fileDeletedAt ? "Deleted with the video." : "None was given, so claims made only in speech were not checked."}</p>;
+  if (!r.segments.length) return <p className="text-soft">{r.cut.fileDeletedAt ? "Deleted with the video." : "There is none, so claims made only in speech were not checked."}</p>;
   return (
+    <>
+    {r.segments.some((s) => s.source === "self_hosted_asr") && <p className="hint mb-2">Cutcheck wrote this down from the sound. It can contain mistakes.</p>}
     <ul className="space-y-1.5">
       {r.segments.map((s) => (
         <li key={s.id} className="flex gap-3">{s.startS !== null && <span className="shrink-0 pt-px font-mono text-sm text-soft">{clock(s.startS)}</span>}<span>{s.text}</span></li>
       ))}
     </ul>
+    </>
   );
 }
 

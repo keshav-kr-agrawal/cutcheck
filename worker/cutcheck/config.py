@@ -38,6 +38,10 @@ class Settings:
     s3_endpoint: str = field(default_factory=lambda: _env("S3_ENDPOINT"))
     s3_region: str = field(default_factory=lambda: _env("S3_REGION", "eu-north1"))
 
+    # A Whisper model name such as "large-v3-turbo". Empty means only supplied transcripts are read.
+    speech_model: str = field(default_factory=lambda: _env("SPEECH_MODEL"))
+    speech_dir: Path = field(default_factory=lambda: Path(_env("SPEECH_DIR", "~/.cache/cutcheck-speech")).expanduser())
+
     max_video_s: float = field(default_factory=lambda: float(_env("MAX_VIDEO_SECONDS", "900")))
     max_video_bytes: int = field(default_factory=lambda: int(_env("MAX_VIDEO_MB", "500")) * 1024 * 1024)
     nightly_backup: bool = field(default_factory=lambda: _env("NIGHTLY_BACKUP") == "1")
