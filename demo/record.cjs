@@ -89,6 +89,42 @@ const plain = (w) => w.toLowerCase().replace(/[^a-z0-9₹.,-]/g, "").replace(/[.
     clicks.push({ t, x: b.x + b.width / 2, y: b.y + b.height / 2 });
     await target.click();
   };
+  /**
+   * Waits until a screenshot shows the frame the player has jumped to. Chromium sometimes hands a screenshot the frame
+   * from before the jump, so the two are compared, and the jump is made again until they agree.
+   */
+  const settled = async () => {
+    for (let tries = 0; tries < 8; tries++) {
+      await page.evaluate(async () => {
+        const v = document.querySelector("video");
+        const at = v.currentTime;
+        for (const t of [at + 0.2, at]) {
+          await new Promise((done) => { v.requestVideoFrameCallback(done); setTimeout(done, 1500); v.currentTime = t; });
+        }
+      });
+      await page.waitForTimeout(150);
+      const seen = (await page.locator("video").screenshot()).toString("base64");
+      const wrong = await page.evaluate(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const small = (source) => {
+          const c = Object.assign(document.createElement("canvas"), { width: 36, height: 64 });
+          const x = c.getContext("2d");
+          x.imageSmoothingQuality = "high";
+          x.drawImage(source, 0, 0, 36, 64);
+          return x.getImageData(0, 0, 36, 64).data;
+        };
+        const [a, b] = [small(image), small(document.querySelector("video"))];
+        let cells = 0;
+        for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 240) cells++;
+        return cells;
+      }, seen);
+      if (process.env.DEBUG) console.log("cells that differ from the player:", wrong);
+      if (wrong <= 3) return;
+    }
+    throw new Error("The screenshots do not show the frame the player is on.");
+  };
   const finding = (text) => page.locator("article", { hasText: text }).first();
   const title = async (f, expected) => {
     const text = await f.locator("h3").first().innerText();
@@ -156,7 +192,7 @@ const plain = (w) => w.toLowerCase().replace(/[^a-z0-9₹.,-]/g, "").replace(/[.
     // -- the three findings
     b = beats.label;
     await click(b.start + 0.9, label.locator("header button").first());
-    await page.waitForTimeout(700);
+    await settled();
     await look(b.start - 0.1, player, label);
     await shoot(b.start + 1);
     await look(at("label", "15.7."), label);
@@ -171,7 +207,7 @@ const plain = (w) => w.toLowerCase().replace(/[^a-z0-9₹.,-]/g, "").replace(/[.
     const price = finding("Price is");
     await title(price, ["₹1,299", "₹1,199"]);
     await click(beats.price.start + 0.7, price.locator("header button").first());
-    await page.waitForTimeout(700);
+    await settled();
     await look(beats.price.start - 0.1, price);
     await shoot(beats.price.start + 0.8);
 
