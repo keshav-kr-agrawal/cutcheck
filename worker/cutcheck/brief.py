@@ -175,6 +175,10 @@ def to_fields(answer: BriefAnswer, source: str) -> list[dict]:
     return fields
 
 
+def read_brief(model: Model, text: str) -> BriefAnswer:
+    return model.ask(BriefAnswer, SYSTEM, f"The brief:\n{text[:200_000]}")
+
+
 def extract_brief(brief_version_id: str) -> None:
     with tx() as conn:
         brief = one(conn, "select * from brief_version where id = %s", brief_version_id)
@@ -184,7 +188,7 @@ def extract_brief(brief_version_id: str) -> None:
         text = brief["source_text"]
         if brief["source_key"]:
             text = read_document(brief["source_name"] or "", storage().read(brief["source_key"]))
-        answer = Model().ask(BriefAnswer, SYSTEM, f"The brief:\n{text[:200_000]}")
+        answer = read_brief(Model(), text)
         fields = to_fields(answer, text)
         # What someone typed in while the brief was being read is kept.
         with tx() as conn:

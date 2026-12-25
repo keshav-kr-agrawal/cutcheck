@@ -18,6 +18,7 @@ Open <http://localhost:3000>.
 
 - [Setup](docs/setup.md): your own team, a public address, the partner tools, backups, tests
 - [How it is built](docs/architecture.md)
+- [How accurate it is](docs/accuracy.md), and the command that measures it
 - [What a review costs](docs/cost.md)
 - [Submission draft and what is left to do](docs/submission.md)
 
@@ -452,7 +453,7 @@ Join the Nebius Builder Program early, because approval can take up to two busin
 
 Boring on purpose. Every hour spent on infrastructure is an hour not spent on the two things that decide this entry: the disclosure arithmetic and the video.
 
-- **Frontend and app server.** Next.js with the App Router and TypeScript, Tailwind for styling, server actions for the small mutations. Hosted with the worker from the same compose file. Not on Vercel, as first planned: videos are uploaded through the app, and its functions do not take bodies that large. The review screen is the only screen that needs care.
+- **Frontend and app server.** Next.js with the App Router and TypeScript, Tailwind for styling, server actions for the small mutations. Hosted with the worker from the same compose file. Vercel is possible with `STORAGE_DRIVER=s3`, where the browser uploads straight to the bucket, and a worker address the app can reach. The review screen is the only screen that needs care.
 - **Database.** Postgres, either plain Postgres 16 on the same VM as the worker or a hosted free tier. Drizzle for the schema and migrations. The data model in section 9 is small enough that there is no reason for anything else.
 - **Queue.** Postgres with `SELECT ... FOR UPDATE SKIP LOCKED`, or Redis with a small worker library if that is already familiar. A review run takes tens of seconds; it does not need a distributed system.
 - **Worker.** Python 3.12 with FastAPI for the internal endpoints, `ffmpeg` and `ffprobe` for probing and frame extraction, the `openai` Python client pointed at `https://api.tokenfactory.nebius.com/v1/`, `tavily-python`, and the Composio SDK. Python rather than Node because ffmpeg orchestration, frame handling and the OpenAI-compatible client are all better trodden there.

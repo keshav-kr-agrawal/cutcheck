@@ -868,6 +868,11 @@ class Review:
         places = {"caption": ["caption"], "screen": ["screen"], "speech": ["speech"], "end_card": ["end_card"]}.get(
             where, ["caption", "screen", "speech"]
         )
+        captioned = self.seen.deliverable == "video_with_caption"
+        if not captioned:
+            places = [p for p in places if p != "caption"]
+        if not places:
+            return Outcome(rule, "not_applicable", "Posts in this campaign have no caption to put it in.")
         looked, unread = [], []
         for place in places:
             if place == "caption":
@@ -900,7 +905,7 @@ class Review:
             title=f"{values[0]} is missing",
             observation=observation,
             why=f"The brief asks for it: {rule.title}.",
-            fix=f"Add {values[0]} {FIX_PLACES.get(where, 'to the caption')}.",
+            fix=f"Add {values[0]} {FIX_PLACES.get(where, 'to the caption' if captioned else 'on screen')}.",
             check_type="judgment" if unread else "deterministic",
             severity=rule.severity,
             text_source="caption" if where == "caption" else None,

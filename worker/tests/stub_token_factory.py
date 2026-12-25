@@ -23,13 +23,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).parents[2] / "demo"))
+sys.path[:0] = [str(Path(__file__).parents[2] / "demo"), str(Path(__file__).parents[1] / "evals")]
+from cases import CASES  # noqa: E402
 from make_demo_cut import backdrop, box_of, draw_item  # noqa: E402
-from story import BRIEF, SCENES, STORIES, H, Item, W  # noqa: E402
+from story import BRIEF, SCENES, H, Item, W  # noqa: E402
 
-ITEMS = list(
-    dict.fromkeys((i.text, i.kind, i.x, i.y, i.size, i.fill, i.ink, i.pill) for s in STORIES.values() for i in s.items)
-)
+ITEMS = list(dict.fromkeys((i.text, i.kind, i.x, i.y, i.size, i.fill, i.ink, i.pill) for c in CASES for i in c.story.items))
 
 
 @cache
@@ -46,15 +45,17 @@ def template(index: int) -> tuple[tuple[int, int, int, int], np.ndarray]:
 
 
 def look(image: Image.Image) -> list[tuple[str, str, list[int]]]:
-    best: dict[tuple[str, int], tuple[float, tuple]] = {}
+    best: dict[int, tuple[tuple[float, int], tuple]] = {}
     for index, (text, kind, _, y, *_) in enumerate(ITEMS):
         box, wanted = template(index)
         off = np.abs(np.asarray(image.crop(box), dtype=float) - wanted).mean()
         x0, y0, x1, y1 = box
         found = (text, kind, [x0 * 1000 // W, y0 * 1000 // H, x1 * 1000 // W, y1 * 1000 // H])
         # Two texts drawn in one place ("1,199" and "1,299") differ by one glyph: the closer one wins.
-        if off < 9 and off < best.get((kind, y), (9,))[0]:
-            best[kind, y] = (off, found)
+        # "#ad" also matches the start of "#adventure", so between equals the longer one wins.
+        rank = (round(off), x0 - x1)
+        if off < 9 and (y not in best or rank < best[y][0]):
+            best[y] = (rank, found)
     return [found for _, found in best.values()]
 
 
@@ -75,18 +76,29 @@ def scene_of(image: Image.Image) -> str:
     return min(SCENES, key=lambda s: np.abs(colour(s) - corner).sum()).art
 
 
+CLAIMS = {
+    r"clinically proven to fade dark spots( in seven days)?": (
+        "stronger",
+        '"Clinically proven" and "fade" promise more than "helps reduce the look of"',
+    ),
+    r"दाग-धब्बे जड़ से मिटा देता है": ("stronger", "Removing spots from the root promises more than reducing their look"),
+    r"saat din mein daag bilkul gayab": ("stronger", "Gone in seven days promises more than reducing their look"),
+    r"dermatologically tested|helps reduce the look of dark spots with regular use": ("same", "The approved wording"),
+}
+
+
 def claims(text: str) -> dict:
     lines = json.loads(text.split("Source lines:\n", 1)[1])
     approved = json.loads(text.split("Approved claims:\n", 1)[1].split("\nSource lines:", 1)[0])
     spots = next((k for k, v in approved.items() if "dark spots" in v[0]), None)
     out = []
     for source, line in lines.items():
-        if m := re.search(r"clinically proven to fade dark spots( in seven days)?", line, re.I):
-            out.append({
-                "quote": m.group(0), "source": source, "kind": "efficacy", "approved_id": spots,
-                "relation": "stronger" if spots else "no_match", "confidence": 0.93,
-                "reason": '"Clinically proven" and "fade" promise more than "helps reduce the look of"',
-            })  # fmt: skip
+        for pattern, (relation, reason) in CLAIMS.items():
+            if m := re.search(pattern, line, re.I):
+                out.append({
+                    "quote": m.group(0), "source": source, "kind": "efficacy", "approved_id": spots,
+                    "relation": relation if spots else "no_match", "confidence": 0.93, "reason": reason,
+                })  # fmt: skip
     return {"claims": out}
 
 

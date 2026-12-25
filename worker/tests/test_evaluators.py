@@ -229,3 +229,16 @@ def test_forbidden_terms_match_whole_words():
     rule = Rule("f", "F", "No cure", "forbidden_term", {"terms": ["cure"]}, "deterministic", "blocker")
     assert not result(seen(60, caption="So secure and manicured"), [rule], "F").findings
     assert result(seen(60, caption="It can CURE acne"), [rule], "F").findings
+
+
+def test_a_post_without_a_caption_is_not_asked_for_things_in_the_caption():
+    def mention(where):
+        return Rule(id="m", key="M", title="M", evaluator="required_mention", check_type="deterministic", severity="fix",
+                    params={"type": "handle", "value": "@acme.glow", "where": where})  # fmt: skip
+
+    a = seen(60)
+    assert result(a, [mention("caption")], "M").outcome == "not_applicable"
+    anywhere = result(a, [mention("anywhere")], "M")
+    assert anywhere.outcome != "passed" and anywhere.findings[0].fix == "Add @acme.glow on screen."
+    captioned = seen(60, deliverable="video_with_caption")  # a caption is due and was not supplied
+    assert result(captioned, [mention("caption")], "M").findings
