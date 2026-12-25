@@ -1,0 +1,495 @@
+{
+  "about": "The built-in rule registry. Data, not code: `evaluator` names a measurement in worker/cutcheck/evaluators.py and `params` holds every threshold. To change a rule, add an entry with the next version number. Never edit a version that has shipped, because findings point at it. `basis` says whether the threshold is in the source text or is Cutcheck's own reading of it.",
+  "rules": [
+    {
+      "code": "ASCI_DISCLOSURE_LABEL_WORD",
+      "version": 1,
+      "title": "Disclosure uses a permitted label word",
+      "body": "The disclosure must use one of the ASCI listed labels: Advertisement, Ad, Sponsored, Collaboration, Partnership, Employee, Free gift, Affiliate. English or the language of the advertisement.",
+      "evaluator": "label_word",
+      "params": {
+        "labels": [
+          "Advertisement",
+          "Ad",
+          "Sponsored",
+          "Collaboration",
+          "Partnership",
+          "Employee",
+          "Free gift",
+          "Affiliate"
+        ],
+        "aliases": {
+          "ads": "Ad",
+          "paid partnership": "Partnership",
+          "paid collaboration": "Collaboration",
+          "in partnership": "Partnership",
+          "in collaboration": "Collaboration"
+        },
+        "translations": {
+          "Advertisement": [
+            "विज्ञापन",
+            "vigyapan",
+            "বিজ্ঞাপন",
+            "விளம்பரம்",
+            "ప్రకటన",
+            "जाहिरात"
+          ],
+          "Sponsored": [
+            "प्रायोजित",
+            "prayojit"
+          ],
+          "Partnership": [
+            "साझेदारी",
+            "भागीदारी"
+          ],
+          "Collaboration": [
+            "सहयोग"
+          ]
+        },
+        "not_permitted": [
+          "collab",
+          "collabs",
+          "spon",
+          "gifted",
+          "ambassador",
+          "brand ambassador",
+          "thanks to",
+          "in association with"
+        ],
+        "not_permitted_as_tag": [
+          "sp",
+          "sponsor",
+          "promo",
+          "promotion",
+          "pr",
+          "partner",
+          "thanks",
+          "thank you"
+        ]
+      },
+      "applies_when": {},
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "Following is the list of disclosure labels permitted. Any one or more can be used: Advertisement, Ad, Sponsored, Collaboration, Partnership, Employee, Free gift, \"Paid Partnership\" tag on Instagram, Affiliate, \"Includes Paid Promotion\" tag on YouTube.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_PLACEMENT",
+      "version": 1,
+      "title": "Caption label is upfront",
+      "body": "The label must be hard to miss and must not need a tap on \"more\". Cutcheck reads this as: within the first two lines and the first 125 characters of the caption.",
+      "evaluator": "caption_placement",
+      "params": {
+        "max_line": 2,
+        "max_chars": 125
+      },
+      "applies_when": {
+        "caption": "present"
+      },
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "interpretation",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "Disclosures are likely to be missed if they appear only on an ABOUT ME or profile page, or bios, at the end of posts or videos, or anywhere that requires a person to click MORE.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_HASHTAG_GROUP",
+      "version": 1,
+      "title": "Label is not buried in hashtags",
+      "body": "The label must not be buried in a group of hashtags or links. Cutcheck reads this as: no more than two other hashtags, links or handles directly before it in the same run.",
+      "evaluator": "caption_hashtag_group",
+      "params": {
+        "max_tags_before": 2
+      },
+      "applies_when": {
+        "caption": "present"
+      },
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "fix",
+      "basis": "interpretation",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "Disclosure should not be buried in a group of hashtags or links.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_DURATION_LE_15S",
+      "version": 1,
+      "title": "On-screen label, video of 15 seconds or less",
+      "body": "When no accompanying text carries the disclosure, the label must be superimposed on the video for at least 3 seconds.",
+      "evaluator": "label_duration",
+      "params": {
+        "over_s": 0,
+        "up_to_s": 15,
+        "up_to_inclusive": true,
+        "require": "seconds",
+        "value": 3
+      },
+      "applies_when": {
+        "onscreen_label": "needed"
+      },
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "For videos that last 15 seconds or lesser, the disclosure label must stay for a minimum of 3 seconds.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_DURATION_LT_2M",
+      "version": 1,
+      "title": "On-screen label, video over 15 seconds and under 2 minutes",
+      "body": "When no accompanying text carries the disclosure, the label must be superimposed on the video for one third of its length.",
+      "evaluator": "label_duration",
+      "params": {
+        "over_s": 15,
+        "up_to_s": 120,
+        "up_to_inclusive": false,
+        "require": "fraction",
+        "value": 0.3333333333333333
+      },
+      "applies_when": {
+        "onscreen_label": "needed"
+      },
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "For videos longer than 15 seconds, but less than 2 minutes, the disclosure label should stay for 1/3rd the length of the video.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_DURATION_GE_2M",
+      "version": 1,
+      "title": "On-screen label, video of 2 minutes or longer",
+      "body": "When no accompanying text carries the disclosure, the label must stay for the whole of every section in which the brand, its features or its benefits are mentioned.",
+      "evaluator": "label_duration",
+      "params": {
+        "over_s": 120,
+        "over_inclusive": true,
+        "up_to_s": null,
+        "require": "brand_sections"
+      },
+      "applies_when": {
+        "onscreen_label": "needed"
+      },
+      "jurisdiction": "IN",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "For videos which are 2 minutes or longer, the disclosure label must stay for the entire duration of the section in which the promoted brand or its features, benefits etc are mentioned.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_DISCLOSURE_PROMINENCE",
+      "version": 1,
+      "title": "On-screen label is easy to see",
+      "body": "The average consumer must be able to see the superimposed label clearly. Cutcheck flags labels that look small or low in contrast and leaves the call to a person.",
+      "evaluator": "label_prominence",
+      "params": {
+        "min_height_fraction": 0.018,
+        "min_contrast": 3.0
+      },
+      "applies_when": {
+        "onscreen_label": "needed"
+      },
+      "jurisdiction": "IN",
+      "check_type": "judgment",
+      "severity": "fix",
+      "basis": "interpretation",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "The discloser label needs to be superimposed over the picture/video and it should be ensured that the average consumer is able to see it clearly.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_QUALIFICATION_HEALTH_BFSI",
+      "version": 1,
+      "title": "Qualification shown for health or finance advice",
+      "body": "An influencer giving technical advice on health, nutrition, banking, financial services or insurance must hold a relevant qualification and show it prominently, superimposed upfront or as the opening remark.",
+      "evaluator": "qualification_shown",
+      "params": {
+        "upfront_s": 10
+      },
+      "applies_when": {
+        "brand_category": [
+          "health_nutrition",
+          "bfsi"
+        ]
+      },
+      "jurisdiction": "IN",
+      "check_type": "judgment",
+      "severity": "fix",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "The influencer must disclose such qualifications and registration/certification details prominently, as follows: Superimposed on the visuals prominently and upfront, or mentioned as the opening remark in videos. (Addendum 2, 17.08.2023)",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "ASCI_VIRTUAL_INFLUENCER",
+      "version": 1,
+      "title": "Virtual influencer says so",
+      "body": "A virtual influencer must also tell consumers, upfront and prominently, that they are not interacting with a real human being.",
+      "evaluator": "virtual_influencer",
+      "params": {
+        "terms": [
+          "virtual influencer",
+          "virtual creator",
+          "ai influencer",
+          "ai generated",
+          "ai-generated",
+          "not a real person",
+          "not a real human",
+          "computer generated",
+          "digital avatar"
+        ]
+      },
+      "applies_when": {
+        "creator_virtual": true
+      },
+      "jurisdiction": "IN",
+      "check_type": "judgment",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf",
+      "source_quote": "A virtual influencer must additionally disclose to consumers that they are not interacting with a real human being. This disclosure must be upfront and prominent.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "FTC_CC_LABEL_WORD",
+      "version": 1,
+      "title": "Disclosure wording is clear",
+      "body": "The disclosure must be easily understandable by ordinary consumers. Abbreviations such as \"sp\", \"spon\" and \"collab\" are not.",
+      "evaluator": "label_word",
+      "params": {
+        "labels": [
+          "Advertisement",
+          "Ad",
+          "Sponsored",
+          "Paid partnership",
+          "Paid ad",
+          "Paid promotion",
+          "Paid post"
+        ],
+        "aliases": {
+          "ads": "Ad"
+        },
+        "translations": {},
+        "not_permitted": [
+          "collab",
+          "collabs",
+          "spon",
+          "ambassador",
+          "brand ambassador",
+          "thanks to",
+          "gifted"
+        ],
+        "not_permitted_as_tag": [
+          "collaboration",
+          "sp",
+          "partner",
+          "promo",
+          "thanks",
+          "thank you"
+        ]
+      },
+      "applies_when": {},
+      "jurisdiction": "US",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "interpretation",
+      "source_url": "https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers",
+      "source_quote": "Paraphrase, read through the search index because ftc.gov refuses automated clients: the guide advises against vague or confusing terms such as \"sp\", \"spon\" and \"collab\", and stand-alone terms such as \"thanks\" or \"ambassador\".",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "FTC_CC_VISUAL_PRESENCE",
+      "version": 1,
+      "title": "Disclosure is in the video itself",
+      "body": "When the endorsement is made visually, the disclosure should be made in at least the visual portion. A label only in the caption is not enough.",
+      "evaluator": "label_visual_presence",
+      "params": {},
+      "applies_when": {},
+      "jurisdiction": "US",
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "source_text",
+      "source_url": "https://www.ecfr.gov/current/title-16/section-255.0",
+      "source_quote": "If a communication's representation necessitating a disclosure is made through visual means, the disclosure should be made in at least the communication's visual portion.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "FTC_CC_AUDIBLE_PRESENCE",
+      "version": 1,
+      "title": "Spoken endorsement has a spoken disclosure",
+      "body": "When the endorsement is made in speech, the disclosure should be made in at least the audible portion.",
+      "evaluator": "label_audible_presence",
+      "params": {},
+      "applies_when": {
+        "transcript": "present"
+      },
+      "jurisdiction": "US",
+      "check_type": "judgment",
+      "severity": "fix",
+      "basis": "source_text",
+      "source_url": "https://www.ecfr.gov/current/title-16/section-255.0",
+      "source_quote": "If the representation is made through audible means, the disclosure should be made in at least the communication's audible portion.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "FTC_CC_NOT_BEHIND_MORE",
+      "version": 1,
+      "title": "Caption disclosure is not behind \"more\"",
+      "body": "On social media the disclosure should be unavoidable. Cutcheck reads this for captions as: within the first two lines and the first 125 characters.",
+      "evaluator": "caption_placement",
+      "params": {
+        "max_line": 2,
+        "max_chars": 125
+      },
+      "applies_when": {
+        "caption": "present"
+      },
+      "jurisdiction": "US",
+      "check_type": "deterministic",
+      "severity": "fix",
+      "basis": "interpretation",
+      "source_url": "https://www.ecfr.gov/current/title-16/section-255.0",
+      "source_quote": "In any communication using an interactive electronic medium, such as social media or the internet, the disclosure should be unavoidable.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "FTC_CC_PROMINENCE",
+      "version": 1,
+      "title": "On-screen disclosure stands out",
+      "body": "A visual disclosure should stand out by its size, contrast, location and the length of time it appears. Cutcheck flags labels that look weak on any of the four.",
+      "evaluator": "label_prominence",
+      "params": {
+        "min_height_fraction": 0.018,
+        "min_contrast": 3.0,
+        "min_visible_s": 3
+      },
+      "applies_when": {},
+      "jurisdiction": "US",
+      "check_type": "judgment",
+      "severity": "fix",
+      "basis": "interpretation",
+      "source_url": "https://www.ecfr.gov/current/title-16/section-255.0",
+      "source_quote": "A visual disclosure, by its size, contrast, location, the length of time it appears, and other characteristics, should stand out from any accompanying text or other visual elements so that it is easily noticed, read, and understood.",
+      "source_checked_on": "2026-12-25"
+    },
+    {
+      "code": "CLAIM_UNVERIFIED",
+      "version": 1,
+      "title": "Claim is not in the approved set",
+      "body": "Every factual, health, efficacy or comparative claim should map to a claim the brand has approved. Cutcheck does not judge whether a claim is true.",
+      "evaluator": "claim_match",
+      "params": {
+        "relations": [
+          "no_match",
+          "different"
+        ],
+        "min_confidence": 0.7
+      },
+      "applies_when": {
+        "claims": "present"
+      },
+      "jurisdiction": null,
+      "check_type": "judgment",
+      "severity": "fix",
+      "basis": "product"
+    },
+    {
+      "code": "CLAIM_DRIFT",
+      "version": 1,
+      "title": "Claim is stronger than the approved wording",
+      "body": "A paraphrase that says more than the approved claim (a dropped \"up to\", \"boosts\" for \"helps support\") needs the approved wording or a new approval.",
+      "evaluator": "claim_match",
+      "params": {
+        "relations": [
+          "stronger"
+        ],
+        "min_confidence": 0.7
+      },
+      "applies_when": {
+        "claims": "present"
+      },
+      "jurisdiction": null,
+      "check_type": "judgment",
+      "severity": "blocker",
+      "basis": "product"
+    },
+    {
+      "code": "LIVE_PRICE_MISMATCH",
+      "version": 1,
+      "title": "Price on screen matches the live product page",
+      "body": "The selling price shown in the cut must equal the selling price on the brand's product page at the time of the review.",
+      "evaluator": "live_price",
+      "params": {
+        "tolerance": 0
+      },
+      "applies_when": {
+        "product_url": "present"
+      },
+      "jurisdiction": null,
+      "check_type": "deterministic",
+      "severity": "blocker",
+      "basis": "product"
+    },
+    {
+      "code": "LIVE_PRODUCT_UNAVAILABLE",
+      "version": 1,
+      "title": "Product is available on the live page",
+      "body": "If the brand's product page says the product is sold out or discontinued, someone should know before the cut is posted.",
+      "evaluator": "live_availability",
+      "params": {
+        "terms": [
+          "out of stock",
+          "sold out",
+          "currently unavailable",
+          "discontinued",
+          "no longer available"
+        ]
+      },
+      "applies_when": {
+        "product_url": "present"
+      },
+      "jurisdiction": null,
+      "check_type": "judgment",
+      "severity": "note",
+      "basis": "product"
+    }
+  ],
+  "policy_sources": [
+    {
+      "name": "ASCI influencer guidelines (PDF)",
+      "url": "https://www.ascionline.in/social/wp-content/uploads/2025/04/ASCI-Influencer-Guidelines.pdf"
+    },
+    {
+      "name": "ASCI influencer FAQs",
+      "url": "https://www.ascionline.in/social/faqs/"
+    },
+    {
+      "name": "16 CFR 255.0",
+      "url": "https://www.ecfr.gov/current/title-16/section-255.0"
+    },
+    {
+      "name": "FTC Disclosures 101",
+      "url": "https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers"
+    },
+    {
+      "name": "Instagram branded content policies",
+      "url": "https://help.instagram.com/1695974997209192"
+    },
+    {
+      "name": "YouTube paid product placements",
+      "url": "https://support.google.com/youtube/answer/154235"
+    }
+  ]
+}

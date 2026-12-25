@@ -1,0 +1,43 @@
+[project]
+name = "cutcheck-worker"
+version = "0.1.0"
+description = "Cutcheck review worker: sampling, model passes, measurements, live facts and handoff"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.168",
+  "uvicorn>=0.58",
+  "psycopg[binary,pool]>=3.3",
+  "openai>=3.76",
+  "tavily-python>=0.8.5",
+  "composio>=0.37",
+  "boto3>=1.45",
+  "httpx>=0.29",
+  "pillow>=13",
+  "numpy>=2.5",
+  "pydantic>=2.14",
+  "reportlab>=5.2",
+  "pypdf>=7.4",
+  "python-docx>=1.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "pytest-xdist>=3.8", "ruff>=0.17"]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["cutcheck"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 128
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # long lines here are sentences shown to people
