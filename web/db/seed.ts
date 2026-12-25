@@ -33,7 +33,7 @@ async function person(teamId: string, email: string, name: string, role: (typeof
 
 async function store(file: string, key: string) {
   if (env.STORAGE_DRIVER === "s3") {
-    const s3 = new S3Client({ endpoint: env.S3_ENDPOINT, region: env.S3_REGION ?? "eu-north1", forcePathStyle: Boolean(env.S3_ENDPOINT) });
+    const s3 = new S3Client({ endpoint: env.S3_ENDPOINT, region: env.S3_REGION ?? "eu-north1", forcePathStyle: Boolean(env.S3_ENDPOINT), requestChecksumCalculation: "WHEN_REQUIRED" });
     await s3.send(new PutObjectCommand({ Bucket: env.S3_BUCKET, Key: key, Body: await readFile(file), ContentType: "video/mp4" }));
     return;
   }
@@ -104,7 +104,8 @@ async function demo() {
   for (const c of cuts) await store(path.join(out, `${c.name}.mp4`), c.key);
 
   await db.transaction(async (tx) => {
-    await tx.insert(brand).values({ teamId: home.id, name: "Acme Glow" }).onConflictDoNothing();
+    // The sample has to outlive the usual 30 days: a public demo stays up for months.
+    await tx.insert(brand).values({ teamId: home.id, name: "Acme Glow", retentionDays: 365 }).onConflictDoNothing();
     const [acme] = await tx.select().from(brand).where(and(eq(brand.teamId, home.id), eq(brand.name, "Acme Glow")));
     const [drop] = await tx
       .insert(campaign)

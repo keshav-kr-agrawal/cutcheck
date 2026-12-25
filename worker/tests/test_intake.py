@@ -104,3 +104,23 @@ def test_a_backup_keeps_the_record_and_leaves_out_transcripts():
     data = {line.split("TABLE DATA public ")[1].split()[0] for line in listing.splitlines() if "TABLE DATA public" in line}
     assert {"finding", "finding_decision", "audit_log"} <= data
     assert not data & {"transcript_segment", "session", "magic_link"}
+
+
+def test_the_same_file_taken_in_twice_at_once_leaves_one_copy(waiting, demo_cuts):
+    from concurrent.futures import ThreadPoolExecutor
+
+    file = demo_cuts / "acme-glow-v1.mp4"
+    both = [waiting(file, "a"), waiting(file, "b")]
+
+    def take_in(item):
+        cut, run, key = item
+        try:
+            intake.ingest_cut(str(cut), str(run), key)
+        except Exception as e:  # refused by name, or by the database if both got past the check
+            return e
+
+    with ThreadPoolExecutor(2) as pool:
+        failed = [bool(e) for e in pool.map(take_in, both)]
+    assert sorted(failed) == [False, True]
+    kept = [(storage().root / "cuts" / str(cut) / "source").exists() for cut, _, _ in both]
+    assert kept == [not f for f in failed]

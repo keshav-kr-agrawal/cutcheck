@@ -18,7 +18,9 @@ export function localPath(key: string) {
 let client: S3Client | undefined;
 function s3() {
   const { endpoint, region } = env.s3();
-  return (client ??= new S3Client({ endpoint, region, forcePathStyle: Boolean(endpoint) }));
+  // Left on, the SDK signs the checksum of an empty body into every upload link, and the real file then does not match it.
+  const checksums = { requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED" } as const;
+  return (client ??= new S3Client({ endpoint, region, forcePathStyle: Boolean(endpoint), ...checksums }));
 }
 
 /** Where a browser can read a private file: a short-lived signed URL, or our own checked route in development. */

@@ -48,7 +48,7 @@ docker compose --profile public up -d --build
 
 Caddy gets the certificate. One 4 vCPU instance is enough: the heavy work is inference, which runs on Token Factory. Only the web app is reachable from outside. The worker and the database are not published, and the web app itself only listens on the machine's own address.
 
-For a public demo set `DEMO_MODE=1` and add `--profile demo`. Every visitor shares one demo team, so they see each other's changes. `DEMO_DAILY_REVIEWS` limits what they can spend.
+For a public demo set `DEMO_MODE=1` and add `--profile demo`. Every visitor shares one demo team, so they see each other's changes. `DEMO_DAILY_REVIEWS` limits what they can spend on reviews, brief readings and translations together. Visitors cannot delete videos, change brand settings or connect accounts, but they can upload, and other visitors see it. Look in now and then. Set `MAX_VIDEO_SECONDS=90` as well, because a long video costs more to review.
 
 ## Partner tools
 
@@ -65,7 +65,7 @@ After setting the Composio key, an administrator connects each account under Set
 
 - Videos are private. They are served only to someone signed in to the team, or through a brand link for a cut that has a verdict.
 - A brand's videos are deleted after 30 days, or the number of days set under Brands. The file, its frames and its transcript go. Findings and decisions stay.
-- `STORAGE_DRIVER=s3` keeps files in object storage, for example Nebius Object Storage. Keep the bucket private.
+- `STORAGE_DRIVER=s3` keeps files in object storage, for example Nebius Object Storage. Keep the bucket private. Browsers upload straight to it, so it needs a CORS rule that allows `PUT` from your `APP_URL` with the `content-type` header.
 - A database dump is written every night to `backups/` in the same storage and kept for 14 days. Transcripts and sign-ins are left out. A dump on the same disk does not survive losing that disk, so use object storage for anything that matters.
 
 To restore a dump into an empty database called `restored`:
@@ -77,6 +77,14 @@ docker compose exec db createdb -U cutcheck restored
 ```bash
 docker compose exec worker sh -c 'pg_restore --no-owner --exit-on-error -d "${DATABASE_URL%/cutcheck}/restored" /data/backups/cutcheck-YYYY-MM-DD.dump'
 ```
+
+## What leaves your servers
+
+- **Token Factory** gets the frames, the caption, the transcript and the brief.
+- **Tavily** gets the address of the product page. For a claim about an award, a certification or a comparison it also gets the brand's name and the quoted words, to look for a source. Leave its key out if that is too much for unreleased work.
+- **Composio** gets the message you send.
+
+Beyond that there is only sign-in mail, and the download when someone adds a cut by link.
 
 ## Work on the code
 

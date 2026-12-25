@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.2", "pytest-xdist>=3.8", "ruff>=0.17"]
+dev = ["moto[server]>=5", "pytest>=9.2", "pytest-xdist>=3.8", "ruff>=0.17"]
 
 [build-system]
 requires = ["setuptools>=80"]

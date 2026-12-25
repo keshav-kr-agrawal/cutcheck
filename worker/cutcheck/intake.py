@@ -111,12 +111,13 @@ def ingest_cut(cut_id: str, run_id: str, upload_key: str | None = None) -> None:
                 f"This is the same file as {twin['name']}'s version {twin['version']}. "
                 "To check a new caption, edit it on that version."
             )
-        storage().put(key, path, "video/mp4")
         with tx() as conn:
+            # The row first: if the same file is being taken in twice, the second stops here and leaves no file behind.
             conn.execute(
                 "update cut set storage_key = %s, content_hash = %s, size_bytes = %s where id = %s",
                 (key, digest, path.stat().st_size, cut_id),
             )
+            storage().put(key, path, "video/mp4")
             enqueue(conn, "review", {"run_id": run_id})
     if upload_key:
         storage().delete_prefix(upload_key)

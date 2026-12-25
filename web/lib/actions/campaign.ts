@@ -169,6 +169,7 @@ export async function saveBrand(brandId: string, _: FormState, form: FormData): 
     form,
   );
   if (error) return { error };
+  if (env.demoMode()) return { error: "Brand settings are shared on the public demo and cannot be changed." };
   await db.update(brand).set(data!).where(eq(brand.id, brandId));
   await audit(db, user, "brand.updated", "brand", brandId, data!);
   revalidatePath("/brands");

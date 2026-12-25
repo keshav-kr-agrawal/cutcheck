@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import type { User } from "./auth";
-import { audit, db, schema, type Tx } from "./db";
+import { audit, db, schema, type Db, type Tx } from "./db";
 import { env } from "./env";
 
 const { briefVersion, cut, job, reviewRun } = schema;
@@ -16,13 +16,16 @@ export async function confirmedBrief(campaignId: string) {
   return brief ?? null;
 }
 
-/** On a public demo anyone can start a review, so there is a daily limit on what they can cost. */
-async function checkDemoLimit(tx: Tx) {
+/** Everything that calls the model. Each one leaves its line in the audit log, which cannot be removed to start over. */
+const COSTS = ["review.queued", "brief.started", "message.translated"];
+
+/** On a public demo anyone can call the model, so there is a daily limit on what they can cost. */
+export async function checkDemoLimit(tx: Tx | Db) {
   if (!env.demoMode()) return;
   const [count] = await tx
     .select({ n: sql<number>`count(*)::int` })
-    .from(reviewRun)
-    .where(gt(reviewRun.createdAt, sql`now() - interval '1 day'`));
+    .from(schema.auditLog)
+    .where(and(inArray(schema.auditLog.action, COSTS), gt(schema.auditLog.createdAt, sql`now() - interval '1 day'`)));
   if (count!.n >= env.demoDailyReviews()) throw new UserError("The demo has reached its limit for today. Please come back tomorrow.");
 }
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -10,6 +10,7 @@ import { env } from "./env";
 const { appUser, magicLink, session, team } = schema;
 const COOKIE = "cutcheck_session";
 const SESSION_DAYS = 30;
+const LINKS_PER_QUARTER_HOUR = 5;
 
 export type Role = (typeof schema.role.enumValues)[number];
 export type User = { id: string; teamId: string; name: string; email: string; role: Role; team: string };
@@ -24,6 +25,11 @@ export async function createMagicLink(email: string): Promise<string | null> {
     .from(appUser)
     .where(and(eq(appUser.email, email.trim().toLowerCase()), isNull(appUser.disabledAt)));
   if (!user) return null;
+  const [recent] = await db
+    .select({ n: count() })
+    .from(magicLink)
+    .where(and(eq(magicLink.userId, user.id), gt(magicLink.createdAt, new Date(Date.now() - 15 * 60_000))));
+  if (recent!.n >= LINKS_PER_QUARTER_HOUR) return null; // someone else may be typing this address in
   const token = newToken();
   await db.insert(magicLink).values({
     tokenHash: hashToken(token),

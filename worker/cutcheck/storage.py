@@ -15,7 +15,7 @@ KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-./]*$")
 
 
 def check_key(key: str) -> str:
-    if not KEY.match(key) or ".." in key:
+    if not KEY.fullmatch(key) or ".." in key:
         raise ValueError(f"bad storage key: {key!r}")
     return key
 
@@ -66,9 +66,14 @@ class LocalStorage:
 class S3Storage:
     def __init__(self) -> None:
         import boto3
+        from botocore.config import Config
 
+        # Newer SDKs add checksums that S3-compatible stores do not all accept.
+        plain = Config(request_checksum_calculation="when_required", response_checksum_validation="when_required")
         self.bucket = settings.s3_bucket
-        self.client = boto3.client("s3", endpoint_url=settings.s3_endpoint or None, region_name=settings.s3_region)
+        self.client = boto3.client(
+            "s3", endpoint_url=settings.s3_endpoint or None, region_name=settings.s3_region, config=plain
+        )
 
     def put(self, key: str, path: Path, content_type: str) -> None:
         self.client.upload_file(str(path), self.bucket, check_key(key), ExtraArgs={"ContentType": content_type})

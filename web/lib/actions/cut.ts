@@ -11,7 +11,7 @@ import { env } from "@/lib/env";
 import type { FormState } from "@/lib/form";
 import { VERDICTS } from "@/lib/format";
 import { addRuling } from "@/lib/briefs";
-import { queueReview, UserError } from "@/lib/reviews";
+import { checkDemoLimit, queueReview, UserError } from "@/lib/reviews";
 import { writeUrl } from "@/lib/storage";
 import { parseTranscript } from "@/lib/transcript";
 import { workerJson } from "@/lib/worker";
@@ -57,7 +57,7 @@ export async function addCut(campaignId: string, input: z.input<typeof cutShape>
   const parsed = cutShape.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form." };
   const d = parsed.data;
-  if (!d.link && !d.uploadKey?.startsWith(`uploads/${user.teamId}/`)) return { error: "Choose a video file or paste a link." };
+  if (!d.link && !new RegExp(`^uploads/${user.teamId}/[0-9a-f-]{36}$`).test(d.uploadKey ?? "")) return { error: "Choose a video file or paste a link." };
   try {
     const id = await db.transaction(async (tx) => {
       const [member] = await tx
@@ -276,6 +276,8 @@ export async function translateMessage(cutId: string, text: string, language: st
   await teamCut(user, cutId);
   if (!text.trim() || text.length > 10_000) return { error: "There is nothing to translate." };
   try {
+    await checkDemoLimit(db);
+    await audit(db, user, "message.translated", "cut", cutId, { language: language.slice(0, 60) });
     return await workerJson<{ text: string }>("/translate", { method: "POST", body: { text, language: language.slice(0, 60) } });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "The message could not be translated." };
@@ -285,6 +287,7 @@ export async function translateMessage(cutId: string, text: string, language: st
 export async function deleteVideo(cutId: string) {
   const user = await requireUser(can.manage);
   const { cut: row } = await teamCut(user, cutId);
+  if (env.demoMode()) throw new Error("Videos on the public demo are shared, so visitors cannot delete them.");
   await db.insert(job).values({ kind: "delete_video", payload: { cut_id: cutId, reason: `Deleted by ${user.name}`, user_id: user.id } });
   await audit(db, user, "video.delete_requested", "cut", cutId);
   redirect(`/campaigns/${row.campaignId}`);

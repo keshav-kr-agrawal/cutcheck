@@ -10,7 +10,7 @@ import { confirmedFields, KINDS, problem } from "@/lib/brief";
 import { confirmBrief, nextVersion } from "@/lib/briefs";
 import { audit, db, schema } from "@/lib/db";
 import type { FormState } from "@/lib/form";
-import { UserError } from "@/lib/reviews";
+import { checkDemoLimit, UserError } from "@/lib/reviews";
 import { putBytes } from "@/lib/storage";
 
 const { briefVersion, job } = schema;
@@ -30,6 +30,12 @@ export async function startBrief(campaignId: string, _: FormState, form: FormDat
   const upload = file instanceof File && file.size > 0 ? file : null;
   const blank = form.get("blank") === "1";
   if (!pasted && !upload && !blank) return { error: "Paste the brief or choose a file." };
+  try {
+    if (!blank) await checkDemoLimit(db);
+  } catch (e) {
+    if (e instanceof UserError) return { error: e.message };
+    throw e;
+  }
   let key: string | null = null;
   if (upload && !blank) {
     const suffix = upload.name.toLowerCase().split(".").at(-1) ?? "";

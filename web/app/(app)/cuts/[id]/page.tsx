@@ -8,6 +8,7 @@ import { ReviewScreen } from "@/components/review-screen";
 import { Tag } from "@/components/ui";
 import { VerdictPanel } from "@/components/verdict-panel";
 import { teamCut } from "@/lib/access";
+import { env } from "@/lib/env";
 import { deleteVideo, removeFailedCut, reviewAgain } from "@/lib/actions/cut";
 import { can, requireUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
@@ -158,7 +159,7 @@ export default async function Cut({ params, searchParams }: Props) {
                   </section>
                 )}
                 <RunFacts r={r} />
-                {can.manage(user) && r.video && !working && (
+                {can.manage(user) && r.video && !working && !env.demoMode() && (
                   <details>
                     <summary className="text-sm text-soft">Delete the video now</summary>
                     <p className="mt-2">This removes the file, its frames and the transcript for good. The findings, decisions and record stay. It would be deleted by itself {brand.retentionDays} days after it came in.</p>
