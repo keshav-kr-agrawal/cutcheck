@@ -31,7 +31,7 @@ The model never states a time. It says which numbered frames show the label, and
 
 ## Still to do
 
-- [ ] Run the demo cut on the real model, and put the cost in `docs/cost.md`
+- [ ] Score the real model with `evals/run.py --write` (see `docs/accuracy.md`), and copy the cost into `docs/cost.md`
 - [ ] Try ten real cuts and count the wrong findings
 - [ ] Host the demo, and keep it up until 9 April 2027
 - [ ] Record the video, under three minutes (script in section 12 of the README)
