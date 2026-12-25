@@ -102,7 +102,7 @@ export default async function Brief({ params, searchParams }: { params: Promise<
           <div className="panel divide-y divide-line">
             {(Object.keys(KINDS) as BriefRuleKind[]).filter((k) => rules.some((r) => r.kind === k)).map((kind) => (
               <div key={kind} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr]">
-                <h3 className="text-soft">{KINDS[kind]}</h3>
+                <h2 className="text-base text-soft">{KINDS[kind]}</h2>
                 <ul className="space-y-1">{rules.filter((r) => r.kind === kind).map((r) => <li key={r.id}>{r.title}{r.param.brand === true && <span className="hint"> (from the brand)</span>}</li>)}</ul>
               </div>
             ))}

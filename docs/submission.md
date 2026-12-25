@@ -25,7 +25,7 @@ The model never states a time. It says which numbered frames show the label, and
 
 ## What it does not do
 
-- It does not transcribe speech. Spoken claims are checked from a caption file or script.
+- Speech is checked from a caption file or script. Transcribing it on our own server is built but off by default. **[Switch it on, try it on real speech, then reword this.]**
 - It does not check labels in live streams or audio-only posts.
 - It has not been tuned on real creator cuts, and no agency has tested it.
 
@@ -33,7 +33,7 @@ The model never states a time. It says which numbered frames show the label, and
 
 - [ ] Score the real model with `evals/run.py --write` (see `docs/accuracy.md`), and copy the cost into `docs/cost.md`
 - [ ] Try ten real cuts and count the wrong findings
-- [ ] Host the demo, and keep it up until 9 April 2027
-- [ ] Record the video, under three minutes (script in section 12 of the README)
+- [ ] Host the demo (steps under "Put it on a public address" in `docs/setup.md`), and keep it up until 9 April 2027
+- [ ] Record the video, under three minutes: `node demo/record.cjs --final` makes the picture and the words to read (see `docs/setup.md`)
 - [ ] Answer the feedback questions about Nebius and the partners, from real use
 - [ ] Submit by 10 March 2027

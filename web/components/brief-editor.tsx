@@ -146,7 +146,7 @@ export function BriefEditor({ campaignId, versionId, initial, hasSource }: { cam
           return (
             <div key={f.key} className={`px-4 py-4 ${f.status === "proposed" ? "bg-look-wash/50" : ""}`}>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className={dropped ? "text-soft line-through" : ""}>{KINDS[f.kind]}</h3>
+                <h2 className={`text-base ${dropped ? "text-soft line-through" : ""}`}>{KINDS[f.kind]}</h2>
                 <div className="flex gap-1.5">
                   {f.status !== "confirmed" && <button type="button" className="btn" onClick={() => patch(f.key, { status: "confirmed" })}>Keep</button>}
                   {!dropped && <button type="button" className="btn btn-quiet" onClick={() => patch(f.key, { status: "rejected" })}>Drop</button>}

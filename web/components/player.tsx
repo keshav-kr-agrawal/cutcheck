@@ -67,7 +67,8 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
     [texts],
   );
   const marks = useMemo(
-    () => rows(findings.filter((f) => f.startS !== null).map((f) => ({ f, start: f.startS!, end: Math.max(f.endS ?? f.startS!, f.startS! + duration * 0.012) }))),
+    // Each button takes at least 24 pixels, which on a phone is about 7% of the bar, so neighbours need that much room.
+    () => rows(findings.filter((f) => f.startS !== null).map((f) => ({ f, start: f.startS!, until: f.endS ?? f.startS!, end: Math.max(f.endS ?? f.startS!, f.startS! + duration * 0.07) }))),
     [findings, duration],
   );
   const lines = (n: number) => Math.max(n, 1);
@@ -115,7 +116,7 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
           <span className="ml-auto flex gap-1 text-sm">
             <button type="button" className="min-h-8 rounded-md px-2 text-stage-soft hover:text-white" onClick={() => setMuted(!muted)}>{muted ? "Sound on" : "Mute"}</button>
             <button
-              type="button" className="min-h-8 rounded-md px-2 font-mono text-stage-soft hover:text-white" aria-label={`Speed ${speed} times. Change it.`}
+              type="button" className="min-h-8 rounded-md px-2 font-mono text-stage-soft hover:text-white" aria-label={`${speed}x speed. Change it.`}
               onClick={() => {
                 const next = speed === 1 ? 2 : speed === 2 ? 0.5 : 1;
                 setSpeed(next);
@@ -154,17 +155,20 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
             </div>
           </Lane>
           <Lane name="Findings">
-            <div className="relative rounded-sm bg-stage-2" style={{ height: markRows * 16 + 6 }}>
-              {marks.map(({ f, start, end, row }) => {
+            <div className="relative rounded-sm bg-stage-2" style={{ height: markRows * 26 + 2 }}>
+              {marks.map(({ f, start, until, row }) => {
                 const measured = f.checkType === "deterministic";
                 const done = f.state === "overridden" || f.state === "not_applicable";
                 return (
                   <button
                     key={f.id} type="button" aria-label={`${f.title}, ${clock(start)}`} title={f.title}
                     onPointerDown={(e) => e.stopPropagation()} onClick={() => onSelect(f.id)}
-                    className={`absolute h-3 min-w-3 rounded-full border-2 ${done ? "opacity-35" : ""} ${selected === f.id ? "ring-2 ring-white" : ""}`}
-                    style={{ left: pct(start), width: pct(end - start), top: row * 16 + 5, borderColor: COLOR[f.severity], background: measured ? COLOR[f.severity] : "transparent" }}
-                  />
+                    className={`absolute flex h-6 min-w-6 items-center ${done ? "opacity-35" : ""}`}
+                    style={{ left: pct(start), width: pct(until - start), top: row * 26 + 2 }}
+                  >
+                    {/* The bar stays thin, and the button around it is big enough for a thumb. */}
+                    <span className={`h-3 w-full rounded-full border-2 ${selected === f.id ? "ring-2 ring-white" : ""}`} style={{ borderColor: COLOR[f.severity], background: measured ? COLOR[f.severity] : "transparent" }} />
+                  </button>
                 );
               })}
             </div>

@@ -22,7 +22,7 @@ Open <http://localhost:3000>.
 - [What a review costs](docs/cost.md)
 - [Submission draft and what is left to do](docs/submission.md)
 
-**Status, 25 December 2026.** The product in sections 6 and 9 is built and tested with a stand-in for the model. It has not yet been run against the real Nemotron model, Tavily or Composio, or tried on real creator cuts. Object storage was tested with a local S3 server, not with Nebius Object Storage. Not built: speech to text, the live and audio disclosure rules, and Airtable and Jira.
+**Status, 25 December 2026.** The product in sections 6 and 9 is built and tested with a stand-in for the model. It has not yet been run against the real Nemotron model, Tavily or Composio, or tried on real creator cuts. Object storage was tested with a local S3 server, not with Nebius Object Storage. Speech to text is built and off by default, and has not been tried with a real speech model. Not built: the live and audio disclosure rules, and Airtable and Jira.
 
 The rest of this file is the brief the product was built from, corrected where the live sources said something else.
 

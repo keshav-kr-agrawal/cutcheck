@@ -50,6 +50,27 @@ Caddy gets the certificate. One 4 vCPU instance is enough: the heavy work is inf
 
 For a public demo set `DEMO_MODE=1` and add `--profile demo`. Every visitor shares one demo team, so they see each other's changes. `DEMO_DAILY_REVIEWS` limits what they can spend on reviews, brief readings and translations together. Visitors cannot delete videos, change brand settings or connect accounts, but they can upload, and other visitors see it. Look in now and then. Set `MAX_VIDEO_SECONDS=90` as well, because a long video costs more to review.
 
+### On a new Nebius AI Cloud machine
+
+1. Create an instance with 4 vCPUs, 16 GB of memory, a 50 GB disk, Ubuntu and a public address. No GPU is needed.
+2. In its security rules, open ports 22, 80 and 443 and nothing else.
+3. Point your domain's A record at the address.
+4. Sign in to the machine and install Docker:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+5. Clone this repository, copy `.env.example` to `.env` and fill it in. Generate each password with `openssl rand -hex 24`.
+6. Start it with `sudo docker compose --profile public --profile demo up -d --build`.
+7. Open the address, sign in as campaign manager and check that both sample cuts were reviewed.
+
+## Speech to text
+
+Without a transcript, speech is not checked. Set `SPEECH_MODEL=large-v3-turbo` in `.env` to have the worker listen for itself. It needs about 4 GB of free memory and downloads about 1.6 GB on first use. `small` needs less and is weaker in Hindi. The sound stays on your machine.
+
+What it hears can be wrong, so the review marks those findings as judgment. A supplied transcript always wins.
+
 ## Partner tools
 
 Each one works on its own. Without its key, the feature says it was not checked or not sent, and nothing else changes.
@@ -80,11 +101,29 @@ docker compose exec worker sh -c 'pg_restore --no-owner --exit-on-error -d "${DA
 
 ## What leaves your servers
 
-- **Token Factory** gets the frames, the caption, the transcript and the brief.
+- **Token Factory** gets the frames, the caption, the transcript and the brief. It never gets the sound.
 - **Tavily** gets the address of the product page. For a claim about an award, a certification or a comparison it also gets the brand's name and the quoted words, to look for a source. Leave its key out if that is too much for unreleased work.
 - **Composio** gets the message you send.
 
-Beyond that there is only sign-in mail, and the download when someone adds a cut by link.
+Beyond that there is only sign-in mail, the download when someone adds a cut by link, and the one-time download of the speech model from Hugging Face if you switch it on.
+
+## Record the demo video
+
+Start a fresh demo, so that Rohan has no cut yet. Then, on a computer with Node, Python and ffmpeg:
+
+```bash
+python demo/make_demo_cut.py
+```
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
+```bash
+APP_URL=http://localhost:3000 node demo/record.cjs
+```
+
+It walks through the real product and writes two files to `demo/out`: the picture as an MP4, and an SRT file with the words to read and when to read them. The result is called `rehearsal`. Add `--final` when the real model is running, and `--send` once Slack, Sheets and Gmail are connected, which really posts and saves the draft.
 
 ## Work on the code
 

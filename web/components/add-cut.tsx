@@ -114,7 +114,7 @@ export function AddCut({ campaignId, creators, takesCaption }: {
       <details>
         <summary className="text-sm font-medium">Add what is said in the video</summary>
         <div className="mt-2 space-y-2">
-          <p className="hint">Without it, claims made only in speech are not checked. An SRT or VTT file is best, because it has the times.</p>
+          <p className="hint">This is the surest way to have speech checked. An SRT or VTT file is best, because it has the times.</p>
           <input
             aria-label="Subtitle file" type="file" accept=".srt,.vtt,.txt" className="block w-full text-sm"
             onChange={async (e) => {

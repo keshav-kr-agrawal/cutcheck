@@ -40,4 +40,4 @@ Sampling cannot show the exact moment a label appears, only that it did so betwe
 
 - **A corrected caption is a new review of the same cut.** The same file cannot be uploaded twice, and a caption fix does not need a new file.
 - **Frames go to the model without timestamps.** The brief asked for both timestamps and "never ask for a time". Leaving them out is the stricter reading.
-- **Speech** comes from a caption file or a pasted script. There is no speech to text, so without a transcript only the screen and the caption are checked, and the affected checks say that speech was not.
+- **Speech** comes from a caption file or a pasted script. With `SPEECH_MODEL` set, the worker listens for itself when there is neither, using an open Whisper model on its own processor. It can mishear, so a finding that rests on it is shown as judgment and never as measured. With no transcript and no speech model, the affected checks say that speech was not checked.
