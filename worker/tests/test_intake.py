@@ -1,0 +1,83 @@
+import os
+import shutil
+import time
+
+import pytest
+
+from cutcheck import intake, retention
+from cutcheck.db import enqueue, one, rows, tx
+from cutcheck.jobs import run_job, work_once
+from cutcheck.storage import storage
+
+
+@pytest.fixture
+def waiting(world, tmp_path):
+    """A campaign with cuts whose files have been uploaded but not taken in yet."""
+    w = world()
+    w.brief([])
+
+    def add(file, name="upload"):
+        with tx() as c:
+            n = one(c, "select count(*) as n from cut where campaign_id = %s", w.campaign)["n"] + 1
+            cut = one(
+                c, "insert into cut (campaign_id, creator_id, version, file_name) values (%s, %s, %s, 'cut.mp4') returning id",
+                w.campaign, w.creator, n,
+            )["id"]  # fmt: skip
+            run = one(c, "insert into review_run (cut_id, brief_version_id) values (%s, %s) returning id", cut, w.brief_id)[
+                "id"
+            ]
+            key = f"uploads/{w.team}/{name}-{n}"
+            enqueue(c, "ingest_cut", {"cut_id": str(cut), "run_id": str(run), "upload_key": key})
+        if file:
+            storage().put(key, file, "video/mp4")
+        return cut, run, key
+
+    return add
+
+
+def state(run):
+    with tx() as c:
+        return one(
+            c, "select r.status, r.error, cut.storage_key from review_run r join cut on cut.id = r.cut_id where r.id = %s", run
+        )
+
+
+def test_an_upload_is_taken_in_once_and_cleared_away(waiting, demo_cuts):
+    file = demo_cuts / "acme-glow-v1.mp4"
+    cut, run, key = waiting(file)
+    work_once()
+    assert state(run)["storage_key"] == f"cuts/{cut}/source"
+    with pytest.raises(FileNotFoundError):
+        storage().read(key)
+    with tx() as c:
+        assert [j["kind"] for j in rows(c, "select kind from job where status = 'queued'")] == ["review"]
+        c.execute("delete from job")
+
+    _, again, _ = waiting(file)
+    work_once()
+    assert state(again)["status"] == "failed" and "Meera's version 1" in state(again)["error"]
+
+
+def test_files_that_are_missing_or_not_video_say_so(waiting, tmp_path):
+    (tmp_path / "notes.txt").write_text("not a video")
+    _, missing, _ = waiting(None)
+    _, wrong, _ = waiting(tmp_path / "notes.txt")
+    work_once()
+    work_once()
+    assert "did not arrive" in state(missing)["error"]
+    assert state(wrong)["status"] == "failed" and state(wrong)["error"]
+
+
+def test_only_uploads_can_be_named_as_uploads(tmp_path):
+    with pytest.raises(intake.IntakeError):
+        intake.fetch_upload("cuts/someone-else/source", tmp_path / "x")
+
+
+def test_abandoned_uploads_are_swept(waiting, demo_cuts):
+    _, _, old = waiting(demo_cuts / "acme-glow-v1.mp4", "old")
+    _, _, new = waiting(demo_cuts / "acme-glow-v1.mp4", "new")
+    past = time.time() - retention.ABANDONED_S - 60
+    os.utime(storage().root / old, (past, past))
+    run_job("retention", {})
+    assert not (storage().root / old).exists() and (storage().root / new).exists()
+    shutil.rmtree(storage().root / "uploads")

@@ -128,7 +128,7 @@ def tags_before(text: str, start: int) -> int:
 
 def normal_handle(handle: str) -> str:
     handle = re.sub(r"^https?://(www\.)?[^/]+/", "", handle.strip())
-    return handle.strip("/").lstrip("@").split("?")[0].lower()
+    return handle.split("?")[0].strip("/").lstrip("@").lower()
 
 
 def contains_term(text: str, term: str) -> tuple[int, int] | None:

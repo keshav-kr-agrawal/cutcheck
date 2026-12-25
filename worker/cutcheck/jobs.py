@@ -16,8 +16,8 @@ STALE = "30 minutes"
 def run_job(kind: str, payload: dict) -> None:
     if kind == "review":
         review.run_review(payload["run_id"])
-    elif kind == "fetch_cut":
-        intake.fetch_cut(payload["cut_id"], payload["run_id"])
+    elif kind == "ingest_cut":
+        intake.ingest_cut(payload["cut_id"], payload["run_id"], payload.get("upload_key"))
     elif kind == "extract_brief":
         brief.extract_brief(payload["brief_version_id"])
     elif kind == "deliver":

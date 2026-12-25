@@ -1,4 +1,4 @@
-"""Bringing a cut in from a link."""
+"""Bringing a cut in, from an upload or a link."""
 
 from __future__ import annotations
 
@@ -77,28 +77,39 @@ def download(url: str, to: Path) -> None:
     raise IntakeError("The link redirects too many times.")
 
 
-def fetch_cut(cut_id: str, run_id: str) -> None:
-    """Download a linked cut, store it, and only then queue its review."""
+def ingest_cut(cut_id: str, run_id: str, upload_key: str | None = None) -> None:
+    """Take in an uploaded or linked file: check it is a video we have not seen, store it, then queue its review."""
     with tx() as conn:
         cut = one(conn, "select * from cut where id = %s", cut_id)
+    if not cut:
+        raise IntakeError("This cut no longer exists.")
+    if cut["storage_key"]:  # a retry after the file was already taken in
+        with tx() as conn:
+            enqueue(conn, "review", {"run_id": run_id})
+        return
     with tempfile.TemporaryDirectory(prefix="cutcheck-") as folder:
         path = Path(folder) / "cut.video"
-        try:
-            download(cut["source_url"], path)
-        except httpx.HTTPError as e:
-            raise IntakeError(f"The file could not be downloaded ({type(e).__name__}).") from e
+        if upload_key:
+            fetch_upload(upload_key, path)
+        else:
+            try:
+                download(cut["source_url"], path)
+            except httpx.HTTPError as e:
+                raise IntakeError(f"The file could not be downloaded ({type(e).__name__}).") from e
         media.probe(path)
         digest = media.sha256(path)
         key = f"cuts/{cut_id}/source"
         with tx() as conn:
             twin = one(
                 conn,
-                "select version from cut where campaign_id = %s and content_hash = %s and id <> %s",
+                "select cut.version, creator.name from cut join creator on creator.id = cut.creator_id "
+                "where cut.campaign_id = %s and cut.content_hash = %s and cut.id <> %s",
                 cut["campaign_id"], digest, cut_id,
             )  # fmt: skip
         if twin:
             raise IntakeError(
-                f"This is the same file as version {twin['version']}. To check a new caption, edit it on that version."
+                f"This is the same file as {twin['name']}'s version {twin['version']}. "
+                "To check a new caption, edit it on that version."
             )
         storage().put(key, path, "video/mp4")
         with tx() as conn:
@@ -107,3 +118,16 @@ def fetch_cut(cut_id: str, run_id: str) -> None:
                 (key, digest, path.stat().st_size, cut_id),
             )
             enqueue(conn, "review", {"run_id": run_id})
+    if upload_key:
+        storage().delete_prefix(upload_key)
+
+
+def fetch_upload(key: str, to: Path) -> None:
+    if not key.startswith("uploads/"):
+        raise IntakeError("That is not an upload.")
+    try:
+        storage().fetch(key, to)
+    except FileNotFoundError as e:
+        raise IntakeError("The upload did not arrive. Please send the file again.") from e
+    if to.stat().st_size > settings.max_video_bytes:
+        raise IntakeError(f"The file is over {settings.max_video_bytes >> 20} MB.")

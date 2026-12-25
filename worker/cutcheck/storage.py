@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -24,6 +25,7 @@ class Storage(Protocol):
     def fetch(self, key: str, to: Path) -> None: ...
     def read(self, key: str) -> bytes: ...
     def delete_prefix(self, prefix: str) -> int: ...
+    def older_than(self, prefix: str, seconds: float) -> list[str]: ...
 
 
 class LocalStorage:
@@ -55,6 +57,11 @@ class LocalStorage:
             return 1
         return 0
 
+    def older_than(self, prefix: str, seconds: float) -> list[str]:
+        limit = time.time() - seconds
+        found = self._path(prefix.rstrip("/")).rglob("*")
+        return [str(p.relative_to(self.root)) for p in found if p.is_file() and p.stat().st_mtime < limit]
+
 
 class S3Storage:
     def __init__(self) -> None:
@@ -67,7 +74,14 @@ class S3Storage:
         self.client.upload_file(str(path), self.bucket, check_key(key), ExtraArgs={"ContentType": content_type})
 
     def fetch(self, key: str, to: Path) -> None:
-        self.client.download_file(self.bucket, check_key(key), str(to))
+        from botocore.exceptions import ClientError
+
+        try:
+            self.client.download_file(self.bucket, check_key(key), str(to))
+        except ClientError as e:
+            if e.response["Error"]["Code"] in ("404", "NoSuchKey"):
+                raise FileNotFoundError(key) from e
+            raise
 
     def read(self, key: str) -> bytes:
         return self.client.get_object(Bucket=self.bucket, Key=check_key(key))["Body"].read()
@@ -82,6 +96,11 @@ class S3Storage:
                     raise RuntimeError(f"could not delete {len(result['Errors'])} object(s) under {prefix}")
                 count += len(keys)
         return count
+
+    def older_than(self, prefix: str, seconds: float) -> list[str]:
+        limit = time.time() - seconds
+        pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=check_key(prefix))
+        return [o["Key"] for page in pages for o in page.get("Contents", []) if o["LastModified"].timestamp() < limit]
 
 
 @lru_cache

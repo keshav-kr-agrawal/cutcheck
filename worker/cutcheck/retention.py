@@ -5,6 +5,8 @@ from __future__ import annotations
 from .db import audit, one, rows, tx
 from .storage import storage
 
+ABANDONED_S = 24 * 3600
+
 
 def delete_video(cut_id: str, reason: str, user_id=None) -> int:
     """Remove the file, every derived frame and the transcript. Findings and decisions stay."""
@@ -32,7 +34,9 @@ def delete_video(cut_id: str, reason: str, user_id=None) -> int:
 
 
 def sweep() -> int:
-    """Delete every video older than its brand's retention period."""
+    """Delete every video older than its brand's retention period, and uploads nobody finished sending."""
+    for key in storage().older_than("uploads/", ABANDONED_S):
+        storage().delete_prefix(key)
     with tx() as conn:
         due = rows(
             conn,

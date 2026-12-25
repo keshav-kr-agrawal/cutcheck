@@ -97,6 +97,7 @@ def test_label_buried_in_a_group_of_hashtags():
 def test_mentions():
     text = "Use code GLOW20 at https://www.acme.in/serum @Acme.India. Better than Zenith!"
     assert contains_handle(text, "@acme.india") and not contains_handle(text, "@acme")
+    assert contains_handle(text, "https://www.instagram.com/Acme.India/?hl=en")
     assert contains_link(text, "acme.in/serum/")
     assert contains_code(text, "glow20") and not contains_code(text, "GLOW2")
     assert contains_term(text, "zenith") and not contains_term(text, "zen")
