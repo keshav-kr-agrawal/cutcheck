@@ -71,7 +71,7 @@ export default async function Campaign({ params }: Props) {
       ))}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div>
+        <div className="min-w-0">
           <h2>{rows.length ? `${cleared} of ${plural(rows.length, "creator")} cleared` : "Creators"}</h2>
           <div className="panel mt-3 overflow-x-auto">
             {rows.length ? (
@@ -160,7 +160,7 @@ export default async function Campaign({ params }: Props) {
           )}
         </div>
 
-        <aside className="lg:order-none">
+        <aside className="min-w-0">
           <div className="panel p-5">
             <h2 className="mb-4">Add a cut</h2>
             {!brief ? (

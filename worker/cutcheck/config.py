@@ -40,6 +40,7 @@ class Settings:
 
     max_video_s: float = field(default_factory=lambda: float(_env("MAX_VIDEO_SECONDS", "900")))
     max_video_bytes: int = field(default_factory=lambda: int(_env("MAX_VIDEO_MB", "500")) * 1024 * 1024)
+    nightly_backup: bool = field(default_factory=lambda: _env("NIGHTLY_BACKUP") == "1")
     registry_path: Path = field(
         default_factory=lambda: Path(
             _env("RULE_REGISTRY", str(Path(__file__).resolve().parents[2] / "rules" / "registry.json"))

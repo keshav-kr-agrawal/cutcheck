@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import subprocess
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from .config import settings
 from .db import audit, one, rows, tx
 from .storage import storage
 
 ABANDONED_S = 24 * 3600
+BACKUP_DAYS = 14
+# Transcripts are deleted with their video, so they must not live on in a backup. Sign-ins are of no use in one.
+NOT_BACKED_UP = ("transcript_segment", "session", "magic_link")
 
 
 def delete_video(cut_id: str, reason: str, user_id=None) -> int:
@@ -47,3 +56,16 @@ def sweep() -> int:
     for cut in due:
         delete_video(str(cut["id"]), f"Retention: {cut['retention_days']} days")
     return len(due)
+
+
+def backup() -> str:
+    """Dump the database next to the files and drop dumps older than two weeks."""
+    key = f"backups/cutcheck-{datetime.now(UTC):%Y-%m-%d}.dump"
+    with tempfile.TemporaryDirectory(prefix="cutcheck-") as folder:
+        path = Path(folder) / "db.dump"
+        leave_out = [f"--exclude-table-data={name}" for name in NOT_BACKED_UP]
+        subprocess.run(["pg_dump", "--format=custom", *leave_out, f"--file={path}", settings.database_url], check=True)
+        storage().put(key, path, "application/octet-stream")
+    for old in storage().older_than("backups/", BACKUP_DAYS * 86_400):
+        storage().delete_prefix(old)
+    return key

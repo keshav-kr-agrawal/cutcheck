@@ -2,11 +2,20 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useActionState, useEffect, useId, useRef } from "react";
 import type { FormState } from "@/lib/form";
+import { CopyButton } from "./copy";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
 export function Notice({ state }: { state: FormState }) {
   if (!state?.error && !state?.ok) return null;
+  if (state.ok?.startsWith("http")) {
+    return (
+      <span role="status" className="flex min-w-0 basis-full items-center gap-2">
+        <input readOnly aria-label="The link" className="input font-mono text-sm" value={state.ok} onFocus={(e) => e.currentTarget.select()} />
+        <CopyButton text={state.ok} />
+      </span>
+    );
+  }
   return (
     <p role={state.error ? "alert" : "status"} className={`text-sm break-words ${state.error ? "text-stop" : "text-clear"}`}>
       {state.error ?? state.ok}

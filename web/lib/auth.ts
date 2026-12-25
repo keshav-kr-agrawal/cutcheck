@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { db, schema } from "./db";
 import { env } from "./env";
@@ -90,10 +90,10 @@ export const can = {
   administer: (u: User) => u.role === "admin",
 };
 
-/** The signed-in user, or a redirect to sign in. Every page and action starts here. */
+/** The signed-in user, or a redirect to sign in. A role that may not be here sees a 404. Every page and action starts here. */
 export async function requireUser(allowed?: (u: User) => boolean): Promise<User> {
   const user = await currentUser();
   if (!user) redirect("/login");
-  if (allowed && !allowed(user)) throw new Error("Your role does not allow this.");
+  if (allowed && !allowed(user)) notFound();
   return user;
 }

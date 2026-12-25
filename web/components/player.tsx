@@ -19,6 +19,8 @@ export type PlayerProps = {
   texts: { kind: string; text: string; runs: [number, number][] }[];
 };
 
+/** A time on the edge between two frames can show the one before, so aim just inside the frame that was read. */
+const INTO_FRAME = 0.012;
 const COLOR = { blocker: "#e5533a", fix: "#efb13c", note: "#a3b1ac" };
 
 /** Puts overlapping bars on separate rows. */
@@ -49,7 +51,7 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
     const v = el.current;
     if (v) void (v.paused ? v.play() : v.pause());
   }, []);
-  useImperativeHandle(handle, () => ({ seek: (t) => { el.current?.pause(); seek(t); }, toggle }), [seek, toggle]);
+  useImperativeHandle(handle, () => ({ seek: (t) => { el.current?.pause(); seek(t + INTO_FRAME); }, toggle }), [seek, toggle]);
 
   useEffect(() => {
     if (!playing) return;
@@ -72,7 +74,7 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
   const textRows = lines(Math.max(0, ...textBars.map((b) => b.row + 1)));
   const markRows = lines(Math.max(0, ...marks.map((m) => m.row + 1)));
   const current = findings.find((f) => f.id === selected);
-  const box = current?.evidence.find((e) => e.box?.length === 4 && Math.abs(e.ts - time) < 0.2)?.box;
+  const box = current?.evidence.find((e) => e.box?.length === 4 && Math.abs(e.ts - time) < 0.1)?.box;
   const now = texts.filter((t) => t.runs.some(([a, b]) => time >= a && time <= b)).map((t) => t.text);
   const seen = labelRuns.reduce((best, r) => Math.max(best, r.length_s), 0);
   const enough = neededS === null || seen >= neededS;
@@ -85,8 +87,8 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
 
   return (
     <div className="overflow-hidden rounded-lg bg-stage text-white">
-      <div className="flex justify-center bg-black">
-        <div className="relative w-full" style={{ aspectRatio: aspect, maxHeight: "min(54vh, 34rem)", maxWidth: `calc(min(54vh, 34rem) * ${aspect})` }}>
+      <div className="flex justify-center bg-stage pt-3">
+        <div className="relative w-full" style={{ aspectRatio: aspect, maxHeight: "min(43vh, 32rem)", maxWidth: `calc(min(43vh, 32rem) * ${aspect})` }}>
           {video ? (
             // eslint-disable-next-line jsx-a11y/media-has-caption -- the words are listed beside the player
             <video
@@ -178,7 +180,7 @@ export function Player({ handle, video, gone, poster, duration, aspect, findings
 function Lane({ name, note, children }: { name: string; note?: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[0.8125rem] text-stage-soft"><span>{name}</span>{note && <span>{note}</span>}</div>
+      <div className="relative z-10 mb-1 flex justify-between bg-stage text-[0.8125rem] text-stage-soft"><span>{name}</span>{note && <span>{note}</span>}</div>
       {children}
     </div>
   );

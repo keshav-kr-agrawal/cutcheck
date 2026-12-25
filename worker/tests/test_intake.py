@@ -93,3 +93,14 @@ def test_abandoned_uploads_are_swept(waiting, demo_cuts):
     run_job("retention", {})
     assert not (storage().root / old).exists() and (storage().root / new).exists()
     shutil.rmtree(storage().root / "uploads")
+
+
+def test_a_backup_keeps_the_record_and_leaves_out_transcripts():
+    import subprocess
+
+    run_job("backup", {})
+    dump = next((storage().root / "backups").glob("*.dump"))
+    listing = subprocess.run(["pg_restore", "--list", dump], capture_output=True, text=True, check=True).stdout
+    data = {line.split("TABLE DATA public ")[1].split()[0] for line in listing.splitlines() if "TABLE DATA public" in line}
+    assert {"finding", "finding_decision", "audit_log"} <= data
+    assert not data & {"transcript_segment", "session", "magic_link"}

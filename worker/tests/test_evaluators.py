@@ -156,6 +156,13 @@ def test_each_claim_lands_in_at_most_one_rule(relation, confidence, key):
     assert raised == ([key] if key else [])
 
 
+def test_wording_legal_ruled_out_is_raised_once():
+    ban = Rule(id="b", key="BAN", title="Ban", evaluator="forbidden_term", params={"terms": ["clinically proven"], "reason": "Legal"},
+               check_type="deterministic", severity="blocker")  # fmt: skip
+    a = seen(60, caption="Clinically proven", claims=[claim("stronger", 0.9)], approved={"A": ["Helps"]})
+    assert [o.rule.key for o in evaluate(a, [*OTHER, ban]) if o.findings] == ["BAN"]
+
+
 def test_no_approved_set_is_one_question_and_not_ten():
     a = seen(60, caption="x", claims=[claim("no_match", 0.9, f"Claim {i}") for i in range(10)])
     assert sum(len(o.findings) for o in evaluate(a, OTHER)) == 1

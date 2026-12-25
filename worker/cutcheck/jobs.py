@@ -6,6 +6,7 @@ import logging
 import threading
 
 from . import brief, handoff, intake, live, media, retention, review
+from .config import settings
 from .db import enqueue, one, rows, tx
 
 log = logging.getLogger("cutcheck.jobs")
@@ -31,6 +32,8 @@ def run_job(kind: str, payload: dict) -> None:
         retention.delete_video(payload["cut_id"], payload["reason"], payload.get("user_id"))
     elif kind == "retention":
         log.info("retention: %d video(s) deleted", retention.sweep())
+    elif kind == "backup":
+        log.info("backup: wrote %s", retention.backup())
     elif kind == "policy_snapshots":
         log.info("policy pages: %s", live.snapshot_policies())
     else:
@@ -87,8 +90,10 @@ def schedule_daily() -> None:
     with tx() as conn:
         conn.execute("select pg_advisory_xact_lock(424201)")
         recent = {r["kind"] for r in rows(conn, "select distinct kind from job where created_at > now() - interval '23 hours'")}
-        for kind in ("retention", "policy_snapshots"):
-            if kind == "policy_snapshots" and not live.settings.tavily_api_key:
+        for kind in ("retention", "policy_snapshots", "backup"):
+            if kind == "backup" and not settings.nightly_backup:
+                continue
+            if kind == "policy_snapshots" and not settings.tavily_api_key:
                 continue
             if kind not in recent:
                 enqueue(conn, kind, {})

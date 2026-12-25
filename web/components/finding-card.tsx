@@ -86,7 +86,7 @@ export function FindingCard({ finding: f, selected, onSelect, onSeek, rights }: 
             <h3 className="text-[1.0625rem] leading-snug">{f.title}</h3>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-soft">
               {f.startS !== null && onSeek ? (
-                <button type="button" className="font-mono text-link hover:underline" onClick={(e) => { e.stopPropagation(); onSelect?.(); onSeek(f.startS!); }}>{place(f)}</button>
+                <button type="button" className="font-mono text-link hover:underline" onClick={(e) => { e.stopPropagation(); onSelect?.(); onSeek(f.evidence[0]?.ts ?? f.startS!); }}>{place(f)}</button>
               ) : (
                 <span className={f.startS !== null ? "font-mono" : ""}>{place(f)}</span>
               )}
@@ -171,7 +171,7 @@ export function FindingCard({ finding: f, selected, onSelect, onSeek, rights }: 
           <div className="mt-2"><Notice state={state?.error ? state : null} /></div>
         </div>
       )}
-      {rights.rule && f.key.startsWith("CLAIM_") && f.state === "open" && <Ruling finding={f} />}
+      {rights.rule && f.key.startsWith("CLAIM_") && <Ruling finding={f} />}
     </article>
   );
 }
@@ -183,6 +183,8 @@ function Ruling({ finding }: { finding: FindingView }) {
   const [state, setState] = useState<FormState>(null);
   const [busy, start] = useTransition();
   const give = (ruling: "approve" | "ban") => start(async () => setState(await rule(finding.id, ruling, words)));
+  if (state?.ok) return <div className="mt-3"><Notice state={state} /></div>;
+  if (finding.state !== "open") return null;
   return (
     <div className="mt-4 rounded-md bg-ground p-3" onClick={(e) => e.stopPropagation()}>
       <label className="label" htmlFor={`w-${finding.id}`}>Rule on this wording for the whole campaign</label>

@@ -182,7 +182,7 @@ export function BriefEditor({ campaignId, versionId, initial, hasSource }: { cam
           </button>
         </div>
       </div>
-      <div className="sticky bottom-0 -mx-1 mt-4 flex flex-wrap items-center gap-3 bg-ground/95 px-1 py-3">
+      <div className="sticky bottom-0 -mx-1 mt-4 flex flex-wrap items-center gap-3 border-t border-line bg-ground px-1 py-3">
         <button type="button" className="btn btn-main" disabled={busy || undecided > 0} onClick={() => save(true)}>Confirm the brief</button>
         {undecided > 0 && <button type="button" className="btn" onClick={() => setFields((all) => all.map((f) => (f.status === "proposed" ? { ...f, status: "confirmed" } : f)))}>Keep the other {undecided}</button>}
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => save(false)}>Save for later</button>

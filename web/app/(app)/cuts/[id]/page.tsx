@@ -44,6 +44,7 @@ export default async function Cut({ params, searchParams }: Props) {
       : r.findings.some((f) => f.state === "accepted")
         ? "You have asked for fixes, so this version cannot be cleared."
         : "Decide on every blocker before you clear it.";
+  const undecided = r.findings.filter((f) => f.state === "open" && f.severity !== "note").length;
   const about = verdict && {
     creator: creator.name, campaign: campaign.name, brand: brand.name, version: cut.version, reviewer: verdict.by, verdict: verdict.kind, note: verdict.note, url: r.pageUrl,
   };
@@ -101,7 +102,7 @@ export default async function Cut({ params, searchParams }: Props) {
       )}
       {r.newerBrief && live && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg bg-look-wash px-5 py-3">
-          <p className="flex-1">These findings were made against brief version {r.briefVersion}. The brief is now version {r.newerBrief}.</p>
+          <p className="min-w-60 flex-1">These findings were made against brief version {r.briefVersion}. The brief is now version {r.newerBrief}.</p>
           {r.video && <ActionForm action={reviewAgain.bind(null, cut.id)} submit="Review against the new brief" quiet className="" />}
         </div>
       )}
@@ -115,9 +116,9 @@ export default async function Cut({ params, searchParams }: Props) {
           side={<BriefChecklist r={r} />}
           under={
             <div>
-              {live && !verdict && <VerdictPanel cutId={cut.id} runId={run.id} blockedBy={blockedBy} asked={toFix(r.findings).length} />}
+              {live && !verdict && <VerdictPanel cutId={cut.id} runId={run.id} blockedBy={blockedBy} asked={toFix(r.findings).length} undecided={undecided} />}
               {about && verdict.kind === "needs_legal" && can.rule(user) && (
-                <div className="mb-6"><VerdictPanel cutId={cut.id} runId={run.id} blockedBy={blockedBy} asked={toFix(r.findings).length} /></div>
+                <div className="mb-6"><VerdictPanel cutId={cut.id} runId={run.id} blockedBy={blockedBy} asked={toFix(r.findings).length} undecided={undecided} /></div>
               )}
               {about && (
                 <Handoff

@@ -34,6 +34,7 @@ from .textrules import (
 )
 from .timing import Run, Sample, compare, find_runs, longest, required_seconds, rule_covers
 
+FIX_PLACES = {"screen": "on screen", "speech": "to what is said", "end_card": "to the end card"}
 END_CARD_S = 5.0
 
 
@@ -688,9 +689,12 @@ class Review:
     def claim_match(self, rule: Rule) -> Outcome:
         seen, relations, sure = self.seen, rule.params["relations"], rule.params["min_confidence"]
         catches_unsure = "no_match" in relations
+        # Wording that is ruled out gets its own finding, so it is not raised a second time as a loose claim.
+        banned = [t for r in self.rules if r.evaluator == "forbidden_term" for t in r.params["terms"]]
+        claims = [c for c in seen.claims if not any(contains_term(c.quote, t) for t in banned)]
         hits = [
             c
-            for c in seen.claims
+            for c in claims
             if (c.confidence >= sure and c.relation in relations)
             or (catches_unsure and c.confidence < sure and c.relation != "no_match")
             or (catches_unsure and c.relation == "no_match")
@@ -896,7 +900,7 @@ class Review:
             title=f"{values[0]} is missing",
             observation=observation,
             why=f"The brief asks for it: {rule.title}.",
-            fix=f"Add {values[0]} {place_names.get(where, 'to the caption')}.",
+            fix=f"Add {values[0]} {FIX_PLACES.get(where, 'to the caption')}.",
             check_type="judgment" if unread else "deterministic",
             severity=rule.severity,
             text_source="caption" if where == "caption" else None,
