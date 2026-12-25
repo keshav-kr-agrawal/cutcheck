@@ -34,6 +34,6 @@ The model never states a time. It says which numbered frames show the label, and
 - [ ] Score the real model with `evals/run.py --write` (see `docs/accuracy.md`), and copy the cost into `docs/cost.md`
 - [ ] Try ten real cuts and count the wrong findings
 - [ ] Host the demo (steps under "Put it on a public address" in `docs/setup.md`), and keep it up until 9 April 2027
-- [ ] Record the video, under three minutes: `node demo/record.cjs --final` makes the picture and the words to read (see `docs/setup.md`)
+- [ ] Record the video, under three minutes: `node demo/voice.cjs`, then `node demo/record.cjs --final` (see `docs/setup.md`). The voice is made with ElevenLabs, for the video only: the product does not use it
 - [ ] Answer the feedback questions about Nebius and the partners, from real use
 - [ ] Submit by 10 March 2027

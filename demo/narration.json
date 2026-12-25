@@ -1,0 +1,13 @@
+[
+  { "id": "open", "text": "An agency has forty creator videos to approve, and one reviewer. In India, if the caption has no proper ad label, the label on the video has to stay up for a third of its length. Nobody can judge that by eye. Cutcheck measures it." },
+  { "id": "brief", "text": "It starts with the brand's brief. The model reads the document and proposes each requirement. A person confirms the list, and that list becomes the checks." },
+  { "id": "upload", "text": "Now a creator sends a [forty-seven second|47-second] cut. We add the video, the caption exactly as it will be posted, and the subtitles." },
+  { "id": "review", "text": "Cutcheck samples frames, more closely at the start, the end, and every scene change. Nemotron [three point five|3.5] Super [V L|VL], on Nebius Token Factory, reads them. But the model never states a time. It only says which numbered frames show the label, and ordinary code does the arithmetic." },
+  { "id": "label", "text": "Here is the result. The ad label is up for [two point eight|2.8] seconds. For a video this long, it needs [fifteen point seven|15.7]. The frames, the sum and the rule are all on the page." },
+  { "id": "word", "text": "The caption says collab. That is not one of the permitted labels, so the creator has to change it." },
+  { "id": "price", "text": "And the end card shows a price of [one thousand two hundred and ninety-nine rupees|₹1,299], when the brief says [one thousand one hundred and ninety-nine|₹1,199]." },
+  { "id": "override", "text": "The reviewer has the last word. The offer code is missing from the end card, but the brand has agreed to that. So the finding is overridden, with a reason, and the record keeps both." },
+  { "id": "verdict", "text": "The verdict becomes a message to the creator, with every fix and its time in the video. Composio takes it to Slack, the campaign sheet, and Gmail, where it is only ever saved as a draft." },
+  { "id": "next", "text": "When the next version arrives, Cutcheck shows what was fixed, and what was not." },
+  { "id": "close", "text": "Nemotron on Nebius Token Factory reads the video. Tavily checks live facts. Composio handles the handoff. Cutcheck is a first pass, and a person still decides." }
+]

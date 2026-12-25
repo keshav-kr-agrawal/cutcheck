@@ -109,7 +109,7 @@ Beyond that there is only sign-in mail, the download when someone adds a cut by 
 
 ## Record the demo video
 
-Start a fresh demo, so that Rohan has no cut yet. Then, on a computer with Node, Python and ffmpeg:
+Start a fresh demo, so that Rohan has no cut yet. You need Node, ffmpeg, and Python with Pillow. Then:
 
 ```bash
 python demo/make_demo_cut.py
@@ -120,10 +120,16 @@ npm install --no-save playwright && npx playwright install chromium
 ```
 
 ```bash
+ELEVENLABS_API_KEY=your-key node demo/voice.cjs
+```
+
+```bash
 APP_URL=http://localhost:3000 node demo/record.cjs
 ```
 
-It walks through the real product and writes two files to `demo/out`: the picture as an MP4, and an SRT file with the words to read and when to read them. The result is called `rehearsal`. Add `--final` when the real model is running, and `--send` once Slack, Sheets and Gmail are connected, which really posts and saves the draft.
+The words are in `demo/narration.json`. The voice is made first and sets the pace, so after changing a sentence, run the last two commands again. Only the changed parts are spoken again. The key needs ElevenLabs' text to speech permission. `VOICE_ID` picks another voice.
+
+The recorder goes through the real product and stops if the review does not say what the narration says. It writes `rehearsal.mp4` and its subtitles to `demo/out`, marked as a rehearsal. Add `--final` once the real model is running. The narration also names Tavily and Composio, so have both working before you publish it.
 
 ## Work on the code
 
