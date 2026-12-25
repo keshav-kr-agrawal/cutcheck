@@ -15,6 +15,11 @@ STALE = "30 minutes"
 
 def run_job(kind: str, payload: dict) -> None:
     if kind == "review":
+        if review.earlier_version_pending(payload["run_id"]):
+            # What changed since version 1 can only be said once version 1 has been reviewed.
+            with tx() as conn:
+                enqueue(conn, "review", payload, delay_s=5)
+            return
         review.run_review(payload["run_id"])
     elif kind == "ingest_cut":
         intake.ingest_cut(payload["cut_id"], payload["run_id"], payload.get("upload_key"))

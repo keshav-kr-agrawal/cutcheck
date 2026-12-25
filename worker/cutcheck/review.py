@@ -490,6 +490,19 @@ def grounded(found: list[passes.ClaimFound], lines: dict[str, str], approved: di
     return list(kept.values())
 
 
+def earlier_version_pending(run_id: str) -> bool:
+    with tx() as conn:
+        return bool(
+            one(
+                conn,
+                "with recursive chain as (select c.previous_cut_id as id from cut c join review_run r on r.cut_id = c.id where r.id = %s "
+                "  union all select c.previous_cut_id from cut c join chain on c.id = chain.id) "
+                "select 1 from review_run r join chain on chain.id = r.cut_id where r.status in ('queued', 'running') limit 1",
+                run_id,
+            )
+        )
+
+
 def run_review(run_id: str) -> None:
     with tx() as conn:
         conn.execute(

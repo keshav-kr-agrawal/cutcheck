@@ -208,7 +208,7 @@ export async function rule(findingId: string, ruling: "approve" | "ban", wording
 export async function giveVerdict(cutId: string, runId: string, kind: keyof typeof VERDICTS, note: string): Promise<FormState> {
   const user = await requireUser();
   await teamCut(user, cutId);
-  return friendly(async () => {
+  const problem = await friendly(async () => {
     if (!(kind in VERDICTS)) throw new UserError("Choose a verdict.");
     await db.transaction(async (tx) => {
       await tx.select({ id: cut.id }).from(cut).where(eq(cut.id, cutId)).for("update");
@@ -229,8 +229,10 @@ export async function giveVerdict(cutId: string, runId: string, kind: keyof type
       await tx.insert(cutVerdict).values({ cutId, reviewRunId: runId, userId: user.id, kind, note: note.trim().slice(0, 1000) || null });
       await audit(tx, user, `verdict.${kind}`, "cut", cutId, { run: runId });
     });
-    revalidatePath(`/cuts/${cutId}`);
   });
+  if (problem) return problem;
+  revalidatePath(`/cuts/${cutId}`);
+  redirect(`/cuts/${cutId}`);
 }
 
 const channel = z.enum(["slack", "sheet", "gmail", "linear"]);

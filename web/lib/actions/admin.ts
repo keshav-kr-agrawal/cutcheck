@@ -12,6 +12,10 @@ import { workerJson } from "@/lib/worker";
 
 const { appUser, reviewTask, ruleRegistryEntry, session, team } = schema;
 
+/** Translations map a label to a list of words. Every other mapping is word to label. */
+const sameShape = (key: string, value: object) =>
+  Object.values(value).every((v) => (key === "translations" ? Array.isArray(v) && v.every((w) => typeof w === "string") : typeof v === "string"));
+
 /** An edit is always a new version, owned by the team. The version it came from is never touched. */
 export async function saveRule(entryId: string, input: { title: string; body: string; severity: string; enabled: boolean; params: Record<string, unknown> }): Promise<FormState> {
   const user = await requireUser(can.administer);
@@ -34,7 +38,10 @@ export async function saveRule(entryId: string, input: { title: string; body: st
     const name = key.replaceAll("_", " ");
     if (typeof before === "number" && (typeof after !== "number" || !Number.isFinite(after) || after < 0)) return { error: `${name} must be a number.` };
     if (Array.isArray(before) && (!Array.isArray(after) || (before.length > 0 && after.length === 0))) return { error: `${name} cannot be empty.` };
-    if (typeof before === "string" && after !== before) return { error: `${name} cannot be changed here.` };
+    if (before && typeof before === "object" && !Array.isArray(before) && (!after || typeof after !== "object" || Array.isArray(after) || !sameShape(key, after))) {
+      return { error: `${name} could not be read.` };
+    }
+    if ((typeof before === "string" || typeof before === "boolean") && after !== before) return { error: `${name} cannot be changed here.` };
   }
   const version = await db.transaction(async (tx) => {
     const [top] = await tx
@@ -47,7 +54,7 @@ export async function saveRule(entryId: string, input: { title: string; body: st
     await audit(tx, user, "rule.changed", "rule", from.code, { version: next, enabled: parsed.data.enabled });
     return next;
   });
-  revalidatePath("/admin/rules");
+  revalidatePath("/rules");
   return { ok: `Saved as version ${version}. Reviews from now on use it.` };
 }
 
@@ -55,7 +62,7 @@ export async function resolveTask(id: string) {
   const user = await requireUser(can.administer);
   await db.update(reviewTask).set({ resolvedAt: new Date(), resolvedBy: user.id }).where(and(eq(reviewTask.id, id), isNull(reviewTask.resolvedAt)));
   await audit(db, user, "policy_task.resolved", "review_task", id);
-  revalidatePath("/admin/rules");
+  revalidatePath("/rules");
 }
 
 export async function addUser(_: FormState, form: FormData): Promise<FormState> {

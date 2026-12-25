@@ -140,7 +140,7 @@ export const briefVersion = pgTable("brief_version", {
   id: id(),
   campaignId: uuid("campaign_id").notNull().references(() => campaign.id),
   version: integer("version").notNull(),
-  sourceKind: text("source_kind").notNull(), // pasted | uploaded | form | ruling
+  sourceKind: text("source_kind").notNull(), // pasted | uploaded | form | edited | ruling
   sourceText: text("source_text").notNull().default(""),
   sourceName: text("source_name"),
   sourceKey: text("source_key"),

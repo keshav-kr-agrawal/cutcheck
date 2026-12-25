@@ -31,12 +31,12 @@ export async function redeem(token: string) {
   redirect("/");
 }
 
-export async function openDemo() {
+export async function openDemo(as: "manager" | "legal") {
   if (!env.demoMode()) redirect("/login");
   const [user] = await db
     .select({ id: schema.appUser.id })
     .from(schema.appUser)
-    .where(and(eq(schema.appUser.email, "demo@cutcheck.example"), isNull(schema.appUser.disabledAt)));
+    .where(and(eq(schema.appUser.email, as === "legal" ? "legal@cutcheck.example" : "demo@cutcheck.example"), isNull(schema.appUser.disabledAt)));
   if (!user) redirect("/login?link=no-demo");
   await startSession(user.id);
   redirect("/");

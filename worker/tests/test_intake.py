@@ -58,6 +58,18 @@ def test_an_upload_is_taken_in_once_and_cleared_away(waiting, demo_cuts):
     assert state(again)["status"] == "failed" and "Meera's version 1" in state(again)["error"]
 
 
+def test_version_two_waits_for_version_one(waiting):
+    first, first_run, _ = waiting(None)
+    second, second_run, _ = waiting(None)
+    with tx() as c:
+        c.execute("delete from job")
+        c.execute("update cut set previous_cut_id = %s where id = %s", (first, second))
+    run_job("review", {"run_id": str(second_run)})
+    with tx() as c:
+        assert one(c, "select payload from job where run_after > now()")["payload"]["run_id"] == str(second_run)
+    assert state(second_run)["status"] == "queued"
+
+
 def test_files_that_are_missing_or_not_video_say_so(waiting, tmp_path):
     (tmp_path / "notes.txt").write_text("not a video")
     _, missing, _ = waiting(None)

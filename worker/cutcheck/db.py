@@ -48,5 +48,8 @@ def audit(
     )
 
 
-def enqueue(conn: Connection[Row], kind: str, payload: dict) -> None:
-    conn.execute("insert into job (kind, payload) values (%s, %s)", (kind, Jsonb(payload)))
+def enqueue(conn: Connection[Row], kind: str, payload: dict, delay_s: float = 0) -> None:
+    conn.execute(
+        "insert into job (kind, payload, run_after) values (%s, %s, now() + make_interval(secs => %s))",
+        (kind, Jsonb(payload), delay_s),
+    )

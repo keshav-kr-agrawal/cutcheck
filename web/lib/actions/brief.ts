@@ -67,7 +67,7 @@ export async function editBrief(campaignId: string) {
     const [last] = await tx.select().from(briefVersion).where(eq(briefVersion.campaignId, campaignId)).orderBy(desc(briefVersion.version)).limit(1);
     if (!last?.confirmedAt) return;
     await tx.insert(briefVersion).values({
-      campaignId, version, createdBy: user.id, sourceKind: last.sourceKind, sourceText: last.sourceText, sourceName: last.sourceName,
+      campaignId, version, createdBy: user.id, sourceKind: "edited", sourceText: last.sourceText, sourceName: last.sourceName,
       extracted: last.extracted, extraction: "done",
     });
   });
